@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="WasteWise — AI-based waste identification and responsible disposal guidance." />
+    <title>WasteWise — AI-Powered Waste Segregation</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#scanner">Skip to scanner</a>
+    <header class="masthead">
+      <div class="meta-strip"><span>AI-Powered Segregation · India</span><span>Vol. I · Issue 1</span><span id="mastheadModelStatus">Model Status: Loading</span></div>
+      <div class="masthead-title">
+        <p class="kicker">The responsible disposal journal</p><h1>WasteWise</h1>
+        <p class="tagline">An AI-Based System for Real-Time Waste Identification &amp; Responsible Disposal</p>
+      </div>
+      <div class="double-rule" aria-hidden="true"></div>
+      <nav class="main-nav" aria-label="Primary navigation">
+        <a href="#scanner">Scanner</a><span>·</span><a href="#protocol">Disposal Guide</a><span>·</span>
+        <a href="#ledger">Ledger</a><span>·</span><a href="#methodology">How It Works</a><span>·</span>
+        <button class="nav-button" id="openSettings" type="button">Settings</button>
+      </nav>
+    </header>
+
+    <div class="ticker" aria-label="WasteWise statistics"><div class="ticker-track">
+      <span>400+ Training Images</span><b>◆</b><span>4 Material Classes</span><b>◆</b><span id="tickerItems">Items Sorted: 0</span><b>◆</b>
+      <span id="tickerImpact">Est. Landfill Diverted: 0 g</span><b>◆</b><span>Paper</span><b>◆</b><span>Plastic</span><b>◆</b><span>Metal</span><b>◆</b><span>Other</span>
+    </div></div>
+
+    <main>
+      <section class="editorial-section scanner-section" id="scanner" aria-labelledby="scannerTitle">
+        <div class="section-heading"><p>§ A · Live Scanner</p><h2 id="scannerTitle">The sorting desk</h2><span id="modelProgress" class="progress-text">Loading Model… 0%</span></div>
+        <div class="scanner-grid">
+          <section class="scanner-input column" aria-label="Image input">
+            <div class="tabbar" role="tablist" aria-label="Input type">
+              <button id="cameraTab" type="button" role="tab" aria-selected="false" aria-controls="cameraPanel">Live Camera</button>
+              <button id="uploadTab" type="button" role="tab" aria-selected="true" aria-controls="uploadPanel">Upload Image</button>
+            </div>
+            <div id="cameraPanel" class="input-panel" role="tabpanel" hidden>
+              <div class="viewfinder">
+                <video id="cameraFeed" autoplay muted playsinline></video>
+                <span class="corner corner-tl" aria-hidden="true"></span><span class="corner corner-tr" aria-hidden="true"></span><span class="corner corner-bl" aria-hidden="true"></span><span class="corner corner-br" aria-hidden="true"></span>
+                <p id="cameraMessage">Camera is off. Start it when you are ready.</p>
+              </div>
+              <div class="button-row"><button id="cameraStart" class="ink-button" type="button">Start camera <span>→</span></button><button id="cameraSwitch" class="text-button" type="button" disabled>Switch camera</button><button id="captureButton" class="text-button" type="button" disabled>Capture snapshot</button></div>
+              <label class="auto-scan"><input id="autoScan" type="checkbox" /> Live auto-scan <span>(every 0.5 seconds)</span></label>
+            </div>
+            <div id="uploadPanel" class="input-panel" role="tabpanel">
+              <label class="drop-frame" id="dropFrame" for="imageInput">
+                <input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp,image/heic" hidden />
+                <span class="upload-mark" aria-hidden="true">↓</span><strong>Place an image on the desk</strong><span>Drop, browse, or paste a JPG, PNG, or WebP image</span>
+              </label>
+              <p class="input-note">For the clearest reading, use one main object, neutral light, and a simple background.</p>
+            </div>
+            <div class="sample-gallery" aria-labelledby="sampleTitle">
+              <div class="gallery-heading"><p>Quick test samples</p><span id="sampleTitle">Select a specimen</span></div>
+              <div class="sample-grid">
+                <button type="button" class="sample-card" data-sample="paper"><span class="sample-art paper-art">▤</span><span>Newspaper</span></button>
+                <button type="button" class="sample-card" data-sample="paper"><span class="sample-art cardboard-art">□</span><span>Cardboard</span></button>
+                <button type="button" class="sample-card" data-sample="plastic"><span class="sample-art bottle-art">♧</span><span>Bottle</span></button>
+                <button type="button" class="sample-card" data-sample="plastic"><span class="sample-art wrapper-art">▱</span><span>Packaging</span></button>
+                <button type="button" class="sample-card" data-sample="metal"><span class="sample-art can-art">▥</span><span>Soda can</span></button>
+                <button type="button" class="sample-card" data-sample="other"><span class="sample-art jar-art">◯</span><span>Glass jar</span></button>
+              </div>
+            </div>
+          </section>
+
+          <section class="dispatch column" aria-labelledby="dispatchTitle" aria-live="polite">
+            <div class="dispatch-header"><p>§ Classification dispatch</p><span id="modeStamp" class="mode-stamp">LIVE MODEL</span></div>
+            <div id="emptyDispatch" class="empty-dispatch"><span>01</span><h3 id="dispatchTitle">Awaiting an item</h3><p>Choose a photo, a camera frame, or a sample specimen to begin the reading.</p></div>
+            <div id="resultDispatch" hidden>
+              <p class="verdict-label">The model’s leading verdict</p>
+              <div class="verdict-row"><h3 id="verdictName">—</h3><span id="binBadge" class="bin-badge">—</span></div>
+              <p id="verdictMeta" class="verdict-meta">No reading yet.</p><div id="scoreList" class="score-list" aria-label="All category confidences"></div>
+              <div id="lowConfidence" class="low-confidence" hidden><strong>§ The reading is uncertain.</strong><p>Try closer framing, better light, or a plain background before deciding where it belongs.</p><button id="retakeButton" type="button">Retake <span>→</span></button></div>
+              <div class="dispatch-actions"><button id="nextItemButton" class="ink-button" type="button">Scan next item <span>→</span></button><button id="flagButton" class="text-button" type="button">Flag incorrect result <span>→</span></button></div>
+              <form id="feedbackForm" class="feedback-form" hidden><label for="correctionSelect">What is the correct category?</label><div class="feedback-row"><select id="correctionSelect"><option>Paper</option><option>Plastic</option><option>Metal</option><option>Other</option></select><button class="ink-button" type="submit">Save correction <span>→</span></button></div></form>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="editorial-section protocol-section" id="protocol" aria-labelledby="protocolTitle">
+        <div class="section-heading"><p>§ B · Disposal Protocol</p><h2 id="protocolTitle">Give each material its proper route</h2><span>Guidance is local-first</span></div>
+        <div class="protocol-grid"><div class="protocol-summary"><p class="protocol-kicker">Current route</p><h3 id="protocolCategory">Select an item</h3><p id="protocolText">WasteWise will provide a cautious preparation checklist after a reading.</p><div id="protocolBin" class="route-label">—</div></div>
+          <ol id="protocolSteps" class="protocol-steps"><li><span>01</span><p>Confirm the item’s material rather than relying on a photo alone.</p></li><li><span>02</span><p>Follow your building, school, or local collection instructions.</p></li><li><span>03</span><p>Keep hazardous items out of ordinary recycling.</p></li></ol>
+        </div>
+        <div id="otherFilters" class="other-filters" hidden><span>Refine “Other”:</span><button type="button" data-other="glass">Glass</button><button type="button" data-other="organic">Organic / Food</button><button type="button" data-other="ewaste">E-Waste &amp; Batteries</button><button type="button" data-other="textiles">Textiles / Leather</button><button type="button" data-other="hazardous">Sanitary / Hazardous</button></div>
+      </section>
+
+      <section class="editorial-section numbers-section" id="ledger" aria-labelledby="numbersTitle">
+        <div class="section-heading"><p>§ C · By The Numbers &amp; Scan Ledger</p><h2 id="numbersTitle">A record of the sorting work</h2><button id="resetStats" class="text-button" type="button">Reset stats</button></div>
+        <div class="stats-grid"><article><p>Total items sorted</p><strong id="totalStat">0</strong></article><article><p>Paper / Plastic</p><strong><span id="paperStat">0</span> <i>/</i> <span id="plasticStat">0</span></strong></article><article><p>Metal / Other</p><strong><span id="metalStat">0</span> <i>/</i> <span id="otherStat">0</span></strong></article><article><p>Estimated impact</p><strong id="impactStat">0 g</strong><small>diverted · estimate</small></article><article><p>Estimated CO₂ saved</p><strong id="co2Stat">0 g</strong><small>estimate only</small></article></div>
+        <div class="ledger-wrap"><div class="ledger-title"><p>Recent ledger</p><button id="exportFeedback" class="text-button" type="button">Export feedback (CSV)</button></div><ol id="ledgerList" class="ledger-list"><li class="ledger-empty">No entries yet. Your readings will appear here.</li></ol></div>
+      </section>
+
+      <section class="editorial-section methodology" id="methodology" aria-labelledby="methodTitle">
+        <div class="section-heading"><p>§ D · Methodology &amp; Dataset</p><h2 id="methodTitle">How a WasteWise reading is made</h2></div>
+        <div class="method-grid"><article><span>01</span><h3>Capture</h3><p>A clear, single-item image enters the browser.</p></article><article><span>02</span><h3>Preprocess</h3><p>The image is resized to the model’s expected input.</p></article><article><span>03</span><h3>Neural network</h3><p>The trained model compares patterns across four material classes.</p></article><article><span>04</span><h3>Disposal rule</h3><p>A material-aware, cautious route is shown for review.</p></article></div>
+        <blockquote>“A high score is a clue, not a disposal order. Check the material, contamination, and the rules where you live.”</blockquote>
+        <p class="limitations">Limitations: mixed-material packaging, low lighting, unusual angles, and objects outside the training dataset can reduce reliability. Batteries, e-waste, medicines, chemicals, and sharp items need dedicated local handling.</p>
+      </section>
+    </main>
+
+    <dialog id="settingsDialog" class="settings-dialog"><form method="dialog" class="settings-panel"><button class="dialog-close" value="cancel" aria-label="Close settings">×</button><p class="section-mark">§ Settings</p><h2>Model desk</h2><p class="settings-copy">The bundled local model is the default. To use an exported online Teachable Machine model, paste its folder URL below.</p><label for="modelUrl">Teachable Machine model folder URL</label><input id="modelUrl" type="url" placeholder="https://teachablemachine.withgoogle.com/models/…/" /><p class="settings-help">Paste the URL ending in a slash. WasteWise will add model.json and metadata.json.</p><fieldset><legend>Reading mode</legend><label><input type="radio" name="mode" value="live" checked /> Live model</label><label><input type="radio" name="mode" value="demo" /> Demo mode <span>(simulated)</span></label></fieldset><div class="settings-actions"><button id="saveSettings" class="ink-button" value="default" type="button">Apply settings <span>→</span></button><button id="useLocalModel" class="text-button" value="default" type="button">Use bundled model</button></div><p id="settingsStatus" class="settings-status">Checking local model…</p></form></dialog>
+    <footer><span>WasteWise · Student-built AI waste segregation prototype</span><span>Use local disposal guidance · <button id="footerSettings" type="button">Model settings</button></span></footer>
+    <script src="./vendor/tf.min.js"></script><script src="./vendor/teachablemachine-image.min.js"></script><script src="./app.js"></script>
+  </body>
+</html>
