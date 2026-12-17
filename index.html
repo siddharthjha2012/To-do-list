@@ -3,111 +3,444 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="WasteWise — AI-based waste identification and responsible disposal guidance." />
-    <title>WasteWise — AI-Powered Waste Segregation</title>
+    <meta name="description" content="WasteWise — AI-based 7-class waste identification, India SWM Rules 2026 Intelligent Disposal Engine, and English/Hindi/Assamese voice assistant." />
+    <title>WasteWise — AI-Powered Waste Segregation · India SWM 2026</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231a1916'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' fill='%23f5f0e8' font-family='Georgia,serif'%3EW%3C/text%3E%3C/svg%3E" />
+    <meta name="theme-color" content="#1a1916" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="./styles.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./styles.css?v=18" />
+    <script>if("scrollRestoration"in history)history.scrollRestoration="manual";if(window.location.hash)history.replaceState(null,"",window.location.pathname+window.location.search);window.scrollTo(0,0);</script>
   </head>
   <body>
+    <dialog id="languageDialog" class="lang-dialog" aria-labelledby="langDialogTitle">
+      <div class="lang-dialog-body">
+        <button type="button" id="langDialogClose" class="lang-close" aria-label="Close">×</button>
+        <p class="lang-kicker">LANGUAGE · INDIA SWM 2026</p>
+        <h2 id="langDialogTitle">Select a suitable language</h2>
+        <p class="lang-dialog-sub">Choose your preferred language for the entire WasteWise desk and always-on voice disposal guidance.</p>
+        <hr class="lang-rule" />
+        <div class="lang-picker-grid">
+          <button type="button" class="lang-pick-btn" data-pick-lang="en">ENGLISH <span>→</span></button>
+          <button type="button" class="lang-pick-btn" data-pick-lang="hi">हिन्दी · HINDI <span>→</span></button>
+          <button type="button" class="lang-pick-btn" data-pick-lang="as">অসমীয়া · ASSAMESE <span>→</span></button>
+        </div>
+        <p class="lang-footnote">VOICE GUIDANCE ALWAYS ON · ENGLISH · हिन्दी · অসমীয়া</p>
+      </div>
+    </dialog>
     <a class="skip-link" href="#scanner">Skip to scanner</a>
     <header class="masthead">
-      <div class="meta-strip"><span>AI-Powered Segregation · India</span><span>Vol. I · Issue 1</span><span id="mastheadModelStatus">Model Status: Loading</span></div>
+      <div class="meta-strip"><span data-i18n="metaLeft">AI-Powered Segregation · India SWM Rules 2026</span><span id="offlineStatus">Offline Ready · Checking…</span><span id="mastheadModelStatus">Model Status: Loading</span></div>
       <div class="masthead-title">
-        <p class="kicker">The responsible disposal journal</p><h1>WasteWise</h1>
-        <p class="tagline">An AI-Based System for Real-Time Waste Identification &amp; Responsible Disposal</p>
+        <p class="kicker" data-i18n="kicker">The responsible disposal journal</p><h1>WasteWise</h1>
+        <p class="tagline" data-i18n="tagline">7-Class AI Waste Identification · Intelligent Four-Stream Disposal Engine · English, हिन्दी &amp; অসমীয়া Voice</p>
       </div>
       <div class="double-rule" aria-hidden="true"></div>
       <nav class="main-nav" aria-label="Primary navigation">
-        <a href="#scanner">Scanner</a><span>·</span><a href="#protocol">Disposal Guide</a><span>·</span>
-        <a href="#ledger">Ledger</a><span>·</span><a href="#methodology">How It Works</a><span>·</span>
-        <button class="nav-button" id="openSettings" type="button">Settings</button>
+        <a href="#scanner" data-i18n="navScanner">Scanner</a><span>·</span><a href="#protocol" data-i18n="navProtocol">Disposal Engine</a><span>·</span>
+        <a href="#organic" data-i18n="navOrganic">Organic Assistant</a><span>·</span>
+        <a href="#ledger" data-i18n="navLedger">Ledger</a><span>·</span><a href="#methodology" data-i18n="navMethod">How It Works</a><span>·</span>
+        <span class="nav-controls">
+          <span class="nav-lang-group" role="group" aria-label="Quick language">
+            <button type="button" class="nav-lang-btn active" data-lang="en">EN</button>
+            <button type="button" class="nav-lang-btn" data-lang="hi">हिन्दी</button>
+            <button type="button" class="nav-lang-btn" data-lang="as">অসমীয়া</button>
+          </span>
+          <button class="nav-button" id="openSettings" type="button" data-i18n="navSettings">Settings</button>
+        </span>
       </nav>
     </header>
 
     <div class="ticker" aria-label="WasteWise statistics"><div class="ticker-track">
-      <span>400+ Training Images</span><b>◆</b><span>4 Material Classes</span><b>◆</b><span id="tickerItems">Items Sorted: 0</span><b>◆</b>
-      <span id="tickerImpact">Est. Landfill Diverted: 0 g</span><b>◆</b><span>Paper</span><b>◆</b><span>Plastic</span><b>◆</b><span>Metal</span><b>◆</b><span>Other</span>
+      <span>7 Model Classes</span><b>◆</b><span>India SWM Rules (Apr 2026)</span><b>◆</b><span id="tickerItems">Items Sorted: 0</span><b>◆</b>
+      <span id="tickerImpact">Est. Landfill Diverted: 0 g</span><b>◆</b><span>Wet/Organic</span><b>◆</b><span>Paper&amp;Cardboard</span><b>◆</b><span>Plastic</span><b>◆</b><span>Metal</span><b>◆</b><span>E-Waste &amp; Hazardous</span><b>◆</b><span>Others</span><b>◆</b><span>EN · हिं · অস Voice</span>
     </div></div>
 
     <main>
       <section class="editorial-section scanner-section" id="scanner" aria-labelledby="scannerTitle">
-        <div class="section-heading"><p>§ A · Live Scanner</p><h2 id="scannerTitle">The sorting desk</h2><span id="modelProgress" class="progress-text">Loading Model… 0%</span></div>
+        <div class="section-heading"><p data-i18n="secATag">§ A · Live Scanner</p><h2 id="scannerTitle" data-i18n="secATitle">The sorting desk</h2><span id="modelProgress" class="progress-text">Loading Model… 0%</span></div>
         <div class="scanner-grid">
           <section class="scanner-input column" aria-label="Image input">
             <div class="tabbar" role="tablist" aria-label="Input type">
-              <button id="cameraTab" type="button" role="tab" aria-selected="false" aria-controls="cameraPanel">Live Camera</button>
-              <button id="uploadTab" type="button" role="tab" aria-selected="true" aria-controls="uploadPanel">Upload Image</button>
+              <button id="cameraTab" type="button" role="tab" aria-selected="false" aria-controls="cameraPanel" data-i18n="tabCamera">Live Camera</button>
+              <button id="uploadTab" type="button" role="tab" aria-selected="true" aria-controls="uploadPanel" data-i18n="tabUpload">Upload Image</button>
             </div>
             <div id="cameraPanel" class="input-panel" role="tabpanel" hidden>
               <div class="viewfinder">
                 <video id="cameraFeed" autoplay muted playsinline></video>
                 <span class="corner corner-tl" aria-hidden="true"></span><span class="corner corner-tr" aria-hidden="true"></span><span class="corner corner-bl" aria-hidden="true"></span><span class="corner corner-br" aria-hidden="true"></span>
-                <p id="cameraMessage">Camera is off. Start it when you are ready.</p>
+                <p id="cameraMessage" data-i18n="camOff">Camera is off. Start it when you are ready.</p>
               </div>
-              <div class="button-row"><button id="cameraStart" class="ink-button" type="button">Start camera <span>→</span></button><button id="cameraSwitch" class="text-button" type="button" disabled>Switch camera</button><button id="captureButton" class="text-button" type="button" disabled>Capture snapshot</button></div>
-              <label class="auto-scan"><input id="autoScan" type="checkbox" /> Live auto-scan <span>(every 0.5 seconds)</span></label>
+              <div class="button-row"><button id="cameraStart" class="ink-button" type="button" data-i18n="camStart">Start camera →</button><button id="cameraSwitch" class="text-button" type="button" disabled data-i18n="camSwitch">Switch camera</button><button id="captureButton" class="text-button" type="button" disabled data-i18n="camCapture">Capture snapshot</button></div>
+              <label class="auto-scan"><input id="autoScan" type="checkbox" /> <span data-i18n="autoScanLabel">Live auto-scan (every 0.6 seconds)</span></label>
             </div>
             <div id="uploadPanel" class="input-panel" role="tabpanel">
               <label class="drop-frame" id="dropFrame" for="imageInput">
                 <input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp,image/heic" hidden />
-                <span class="upload-mark" aria-hidden="true">↓</span><strong>Place an image on the desk</strong><span>Drop, browse, or paste a JPG, PNG, or WebP image</span>
+                <span class="upload-mark" aria-hidden="true">↓</span><strong data-i18n="dropTitle">Place an image on the desk</strong><span data-i18n="dropSub">Drop, browse, or paste a JPG, PNG, or WebP image</span>
               </label>
-              <p class="input-note">For the clearest reading, use one main object, neutral light, and a simple background.</p>
+              <p class="input-note" data-i18n="inputNote">For the clearest reading, use one main object, neutral light, and a simple background.</p>
             </div>
             <div class="sample-gallery" aria-labelledby="sampleTitle">
-              <div class="gallery-heading"><p>Quick test samples</p><span id="sampleTitle">Select a specimen</span></div>
+              <div class="gallery-heading"><p data-i18n="samplesTitle">Quick test samples</p><span id="sampleTitle" data-i18n="samplesSub">7-class demo presets</span></div>
               <div class="sample-grid">
-                <button type="button" class="sample-card" data-sample="paper"><span class="sample-art paper-art">▤</span><span>Newspaper</span></button>
-                <button type="button" class="sample-card" data-sample="paper"><span class="sample-art cardboard-art">□</span><span>Cardboard</span></button>
-                <button type="button" class="sample-card" data-sample="plastic"><span class="sample-art bottle-art">♧</span><span>Bottle</span></button>
-                <button type="button" class="sample-card" data-sample="plastic"><span class="sample-art wrapper-art">▱</span><span>Packaging</span></button>
-                <button type="button" class="sample-card" data-sample="metal"><span class="sample-art can-art">▥</span><span>Soda can</span></button>
-                <button type="button" class="sample-card" data-sample="other"><span class="sample-art jar-art">◯</span><span>Glass jar</span></button>
+                <button type="button" class="sample-card" data-sample="Wet/Organic"><span class="sample-art organic-art">❧</span><span data-i18n="sampleWet">Wet / Food</span></button>
+                <button type="button" class="sample-card" data-sample="Paper&Cardboard"><span class="sample-art paper-art">▤</span><span data-i18n="samplePaper">Paper &amp; Box</span></button>
+                <button type="button" class="sample-card" data-sample="Plastic"><span class="sample-art bottle-art">♧</span><span data-i18n="samplePlastic">Plastic</span></button>
+                <button type="button" class="sample-card" data-sample="Metal"><span class="sample-art can-art">▥</span><span data-i18n="sampleMetal">Metal</span></button>
+                <button type="button" class="sample-card" data-sample="E-Waste & Hazardous"><span class="sample-art ewaste-art">⚡</span><span data-i18n="sampleEwaste">E-Waste</span></button>
+                <button type="button" class="sample-card" data-sample="Others" data-subtype="sanitary"><span class="sample-art sanitary-art">◈</span><span data-i18n="sampleSanitary">Sanitary</span></button>
+                <button type="button" class="sample-card" data-sample="Others" data-subtype="glass"><span class="sample-art jar-art">◯</span><span data-i18n="sampleOther">Glass / Other</span></button>
+                <button type="button" class="sample-card" data-sample="Empty"><span class="sample-art empty-art">◌</span><span data-i18n="sampleEmpty">Empty Frame</span></button>
               </div>
             </div>
           </section>
 
           <section class="dispatch column" aria-labelledby="dispatchTitle" aria-live="polite">
-            <div class="dispatch-header"><p>§ Classification dispatch</p><span id="modeStamp" class="mode-stamp">LIVE MODEL</span></div>
-            <div id="emptyDispatch" class="empty-dispatch"><span>01</span><h3 id="dispatchTitle">Awaiting an item</h3><p>Choose a photo, a camera frame, or a sample specimen to begin the reading.</p></div>
+            <div class="dispatch-header"><p data-i18n="dispatchTag">§ Classification dispatch</p><span id="modeStamp" class="mode-stamp">LIVE MODEL</span></div>
+            <div id="emptyDispatch" class="empty-dispatch"><span>01</span><h3 id="dispatchTitle" data-i18n="awaitTitle">Awaiting an item</h3><p data-i18n="awaitSub">Choose a photo, a camera frame, or a sample specimen to begin the reading.</p></div>
             <div id="resultDispatch" hidden>
-              <p class="verdict-label">The model’s leading verdict</p>
-              <div class="verdict-row"><h3 id="verdictName">—</h3><span id="binBadge" class="bin-badge">—</span></div>
-              <p id="verdictMeta" class="verdict-meta">No reading yet.</p><div id="scoreList" class="score-list" aria-label="All category confidences"></div>
-              <div id="lowConfidence" class="low-confidence" hidden><strong>§ The reading is uncertain.</strong><p>Try closer framing, better light, or a plain background before deciding where it belongs.</p><button id="retakeButton" type="button">Retake <span>→</span></button></div>
-              <div class="dispatch-actions"><button id="nextItemButton" class="ink-button" type="button">Scan next item <span>→</span></button><button id="flagButton" class="text-button" type="button">Flag incorrect result <span>→</span></button></div>
-              <form id="feedbackForm" class="feedback-form" hidden><label for="correctionSelect">What is the correct category?</label><div class="feedback-row"><select id="correctionSelect"><option>Paper</option><option>Plastic</option><option>Metal</option><option>Other</option></select><button class="ink-button" type="submit">Save correction <span>→</span></button></div></form>
+              <p class="verdict-label" data-i18n="verdictLabel">System A · Teachable Machine verdict</p>
+              <div class="verdict-banner">
+                <img src="./assets/verdict-couple.jpg" alt="Assamese couple holding the classification signboard" class="verdict-couple-img" />
+                <div class="verdict-signboard">
+                  <h3 id="verdictName">—</h3>
+                  <span id="binBadge" class="bin-badge">—</span>
+                </div>
+              </div>
+              <p id="verdictMeta" class="verdict-meta">No reading yet.</p>
+              <div id="scoreList" class="score-list" aria-label="All 7 category confidences"></div>
+
+              <div class="ocr-panel" id="ocrPanel" aria-label="System B Recycling Symbol Reader">
+                <div class="ocr-head">
+                  <span class="ocr-kicker">Symbol Check (Plastic Code)</span>
+                  <span id="ocrStatusBadge" class="ocr-badge">Ready</span>
+                </div>
+                <div class="ocr-simple">
+                  <p id="ocrSimpleLine" class="ocr-simple-line">Looking for a printed recycling number…</p>
+                  <p id="ocrSimpleHint" class="ocr-simple-hint"></p>
+                </div>
+                <div id="reconcileBanner" class="reconcile-banner" hidden>
+                  <strong id="reconcileTitle"></strong>
+                  <p id="reconcileDetail"></p>
+                </div>
+                <details class="ocr-tech-details">
+                  <summary>Technical OCR details (for testing)</summary>
+                  <div class="ocr-previews">
+                    <figure class="ocr-thumb">
+                      <img id="uploadedThumb" alt="Analyzed input image" />
+                      <figcaption>Input Image</figcaption>
+                    </figure>
+                    <figure class="ocr-thumb">
+                      <img id="preprocessedThumb" alt="Preprocessed grayscale and sharpened image for OCR" />
+                      <figcaption id="ocrPrepMeta">Preprocessed for OCR</figcaption>
+                    </figure>
+                  </div>
+                  <dl class="ocr-facts">
+                    <div><dt>Detected Code</dt><dd id="ocrCode">—</dd></div>
+                    <div><dt>Resin Type</dt><dd id="ocrResin">—</dd></div>
+                    <div><dt>OCR Confidence</dt><dd id="ocrConf">—</dd></div>
+                    <div><dt>Extracted Text</dt><dd id="ocrRawText" class="ocr-raw">—</dd></div>
+                  </dl>
+                  <div class="ocr-tools">
+                    <button id="ocrCropBtn" class="text-button" type="button">Focus Center Crop OCR</button>
+                    <button id="ocrFullBtn" class="text-button" type="button">Full Image OCR</button>
+                  </div>
+                  <p class="ocr-disclaimer">Resin codes (1–7) identify plastic type, not guaranteed local recyclability.</p>
+                </details>
+              </div>
+
+              <div id="lowConfidence" class="low-confidence" hidden><strong data-i18n="lowConfTitle">§ Oops! Something went wrong</strong><p data-i18n="lowConfText">The AI couldn't identify this clearly — try in a different lighting or place.</p><button id="retakeButton" type="button" data-i18n="retakeBtn">Try again →</button></div>
+              <div class="dispatch-actions">
+                <button id="quickSpeakButton" class="text-button" type="button">Speak aloud ♪</button>
+                <button id="nextItemButton" class="ink-button" type="button" data-i18n="nextBtn">Scan next item →</button>
+                <button id="flagButton" class="text-button" type="button" data-i18n="flagBtn">Manual correction →</button>
+              </div>
+              <form id="feedbackForm" class="feedback-form" hidden>
+                <label for="correctionSelect">Manual correction (Material &amp; Resin Code)</label>
+                <div class="feedback-row">
+                  <select id="correctionSelect">
+                    <option value="Wet/Organic">Wet/Organic</option>
+                    <option value="Paper&Cardboard">Paper&amp;Cardboard</option>
+                    <option value="Plastic">Plastic</option>
+                    <option value="Metal">Metal</option>
+                    <option value="E-Waste & Hazardous">E-Waste &amp; Hazardous</option>
+                    <option value="Others">Others</option>
+                    <option value="Empty">Empty</option>
+                  </select>
+                  <select id="resinCorrectionSelect" aria-label="Correct resin code">
+                    <option value="">Resin code: None / Unreadable</option>
+                    <option value="1">1 · PET / PETE</option>
+                    <option value="2">2 · HDPE</option>
+                    <option value="3">3 · PVC</option>
+                    <option value="4">4 · LDPE</option>
+                    <option value="5">5 · PP</option>
+                    <option value="6">6 · PS</option>
+                    <option value="7">7 · OTHER</option>
+                  </select>
+                  <button class="ink-button" type="submit">Save correction <span>→</span></button>
+                </div>
+              </form>
             </div>
           </section>
         </div>
       </section>
 
       <section class="editorial-section protocol-section" id="protocol" aria-labelledby="protocolTitle">
-        <div class="section-heading"><p>§ B · Disposal Protocol</p><h2 id="protocolTitle">Give each material its proper route</h2><span>Guidance is local-first</span></div>
-        <div class="protocol-grid"><div class="protocol-summary"><p class="protocol-kicker">Current route</p><h3 id="protocolCategory">Select an item</h3><p id="protocolText">WasteWise will provide a cautious preparation checklist after a reading.</p><div id="protocolBin" class="route-label">—</div></div>
-          <ol id="protocolSteps" class="protocol-steps"><li><span>01</span><p>Confirm the item’s material rather than relying on a photo alone.</p></li><li><span>02</span><p>Follow your building, school, or local collection instructions.</p></li><li><span>03</span><p>Keep hazardous items out of ordinary recycling.</p></li></ol>
+        <div class="section-heading"><p data-i18n="secBTag">§ B · Intelligent Disposal Engine</p><h2 id="protocolTitle" data-i18n="secBTitle">India SWM Rules 2026 · Four-Stream Routing</h2><span data-i18n="secBSub">Effective April 1, 2026</span></div>
+
+        <div class="voice-bar" aria-label="Multilingual voice assistant">
+          <div class="voice-bar-top">
+            <div class="lang-switch" role="group" aria-label="Guidance language">
+              <span class="voice-label" data-i18n="voiceLabel">Voice &amp; Guide Language:</span>
+              <button type="button" class="lang-btn active" data-lang="en">English</button>
+              <button type="button" class="lang-btn" data-lang="hi">हिन्दी</button>
+              <button type="button" class="lang-btn" data-lang="as">অসমীয়া</button>
+            </div>
+            <div class="voice-controls">
+              <button id="voiceToggleBtn" class="ink-button" type="button">🔊 Speak Guidance →</button>
+            </div>
+          </div>
+          <div class="voice-status-row">
+            <span id="voiceStatus" class="voice-status">Custom recorded English voice ready.</span>
+            <p id="voiceTranscript" class="voice-transcript" hidden></p>
+          </div>
         </div>
-        <div id="otherFilters" class="other-filters" hidden><span>Refine “Other”:</span><button type="button" data-other="glass">Glass</button><button type="button" data-other="organic">Organic / Food</button><button type="button" data-other="ewaste">E-Waste &amp; Batteries</button><button type="button" data-other="textiles">Textiles / Leather</button><button type="button" data-other="hazardous">Sanitary / Hazardous</button></div>
+
+        <div class="protocol-grid">
+          <div class="protocol-summary">
+            <p class="protocol-kicker" id="protocolRuleTag">SWM Rules 2026 · Current Route</p>
+            <div class="protocol-head">
+              <div id="protocolBinIcon" class="bin-icon" aria-hidden="true">🗑</div>
+              <div>
+                <h3 id="protocolCategory">Select an item</h3>
+                <div id="protocolBin" class="route-label">—</div>
+              </div>
+            </div>
+            <p id="protocolText">Scan or select an item above. The Intelligent Disposal Engine will route it into India's Green, Blue, Red, or Black/Special Care stream.</p>
+            <p id="protocolWarning" class="protocol-warning" hidden></p>
+            <div class="protocol-facts">
+              <div class="fact-card"><strong data-i18n="factClockTitle">Landfill Clock &amp; Energy</strong><p id="landfillFact">Properly segregating waste at source prevents methane emissions and recovers valuable materials.</p></div>
+              <div class="fact-card"><strong data-i18n="factReuseTitle">Before You Bin It (Reuse)</strong><p id="reuseFact">Check if the container, bag, or box can be repaired, refilled, or repurposed first.</p></div>
+            </div>
+          </div>
+          <ol id="protocolSteps" class="protocol-steps">
+            <li><span class="step-icon" aria-hidden="true">▤</span><span>01</span><p>Confirm the material and check for food, oil, or chemical contamination.</p></li>
+            <li><span class="step-icon" aria-hidden="true">⇄</span><span>02</span><p>Use the condition toggles below if the item is soiled, sharp, or multi-layered.</p></li>
+            <li><span class="step-icon" aria-hidden="true">✓</span><span>03</span><p>Follow India's April 2026 four-stream segregation rules at source.</p></li>
+          </ol>
+        </div>
+
+        <div id="conditionTriage" class="triage-bar" hidden>
+          <span data-i18n="triageLabel">Refine item condition (auto-reroutes bin):</span>
+          <div id="conditionChips" class="triage-chips"></div>
+        </div>
+
+        <div id="otherFilters" class="other-filters" hidden>
+          <span data-i18n="otherLabel">Specify “Others” item type:</span>
+          <button type="button" class="active" data-other="sanitary">Sanitary &amp; Hygiene</button>
+          <button type="button" data-other="glass">Glass Bottle / Jar</button>
+          <button type="button" data-other="textiles">Textiles / Footwear</button>
+          <button type="button" data-other="inert">Mixed / Inert</button>
+        </div>
+
+        <div class="swm-matrix" id="swmMatrix" aria-label="India April 2026 Four-Stream Segregation Guide">
+          <article class="swm-card" data-stream="green">
+            <span class="swm-dot green"></span>
+            <p class="swm-stream-tag" data-i18n="mGreenTag">Stream 01 · Green Bin</p>
+            <h4 data-i18n="mGreenTitle">Wet / Biodegradable</h4>
+            <p data-i18n="mGreenDesc">Kitchen scraps, food waste, peels, garden leaves, and food-soiled uncoated paper.</p>
+          </article>
+          <article class="swm-card" data-stream="blue">
+            <span class="swm-dot blue"></span>
+            <p class="swm-stream-tag" data-i18n="mBlueTag">Stream 02 · Blue Bin</p>
+            <h4 data-i18n="mBlueTitle">Dry / Recyclable</h4>
+            <p data-i18n="mBlueDesc">Clean, dry paper &amp; cardboard, rinsed plastic bottles, metal cans, intact glass.</p>
+          </article>
+          <article class="swm-card" data-stream="red">
+            <span class="swm-dot red"></span>
+            <p class="swm-stream-tag" data-i18n="mRedTag">Stream 03 · Red Bin</p>
+            <h4 data-i18n="mRedTitle">Sanitary &amp; Hygiene</h4>
+            <p data-i18n="mRedDesc">Diapers, sanitary pads, used tissues, bandages — wrapped securely before disposal.</p>
+          </article>
+          <article class="swm-card" data-stream="black">
+            <span class="swm-dot dark"></span>
+            <p class="swm-stream-tag" data-i18n="mBlackTag">Stream 04 · Black / Special Care</p>
+            <h4 data-i18n="mBlackTitle">Hazardous &amp; E-Waste</h4>
+            <p data-i18n="mBlackDesc">Batteries, CFLs, chargers, expired medicines, paint/chemical cans, broken glass.</p>
+          </article>
+        </div>
       </section>
 
       <section class="editorial-section numbers-section" id="ledger" aria-labelledby="numbersTitle">
-        <div class="section-heading"><p>§ C · By The Numbers &amp; Scan Ledger</p><h2 id="numbersTitle">A record of the sorting work</h2><button id="resetStats" class="text-button" type="button">Reset stats</button></div>
-        <div class="stats-grid"><article><p>Total items sorted</p><strong id="totalStat">0</strong></article><article><p>Paper / Plastic</p><strong><span id="paperStat">0</span> <i>/</i> <span id="plasticStat">0</span></strong></article><article><p>Metal / Other</p><strong><span id="metalStat">0</span> <i>/</i> <span id="otherStat">0</span></strong></article><article><p>Estimated impact</p><strong id="impactStat">0 g</strong><small>diverted · estimate</small></article><article><p>Estimated CO₂ saved</p><strong id="co2Stat">0 g</strong><small>estimate only</small></article></div>
-        <div class="ledger-wrap"><div class="ledger-title"><p>Recent ledger</p><button id="exportFeedback" class="text-button" type="button">Export feedback (CSV)</button></div><ol id="ledgerList" class="ledger-list"><li class="ledger-empty">No entries yet. Your readings will appear here.</li></ol></div>
+        <div class="section-heading"><p data-i18n="secCTag">§ C · Environmental Impact &amp; Scan Ledger</p><h2 id="numbersTitle" data-i18n="secCTitle">A record of the sorting work</h2><button id="resetStats" class="text-button" type="button" data-i18n="resetStats">Reset stats</button></div>
+        <div class="stats-grid">
+          <article><p data-i18n="statTotal">Total items sorted</p><strong id="totalStat">0</strong></article>
+          <article><p data-i18n="statWetPaper">Wet / Paper</p><strong><span id="wetStat">0</span> <i>/</i> <span id="paperStat">0</span></strong></article>
+          <article><p data-i18n="statPlasticMetal">Plastic / Metal</p><strong><span id="plasticStat">0</span> <i>/</i> <span id="metalStat">0</span></strong></article>
+          <article><p data-i18n="statEwasteOther">E-Waste / Others</p><strong><span id="ewasteStat">0</span> <i>/</i> <span id="otherStat">0</span></strong></article>
+          <article><p data-i18n="statCo2">Estimated CO₂ saved</p><strong id="co2Stat">0 g</strong><small id="impactStat">0 g diverted · estimate</small></article>
+        </div>
+        <div class="impact-dashboard">
+          <div class="impact-panel">
+            <p class="impact-panel-kicker">SWM 2026 · Four-Stream Breakdown</p>
+            <div class="stream-bars">
+              <div class="stream-bar-row"><span>Green · Wet</span><span class="stream-track"><i id="barGreen" class="fill-green"></i></span><strong id="countGreen">0</strong></div>
+              <div class="stream-bar-row"><span>Blue · Dry</span><span class="stream-track"><i id="barBlue" class="fill-blue"></i></span><strong id="countBlue">0</strong></div>
+              <div class="stream-bar-row"><span>Red · Sanitary</span><span class="stream-track"><i id="barRed" class="fill-red"></i></span><strong id="countRed">0</strong></div>
+              <div class="stream-bar-row"><span>Black · Special</span><span class="stream-track"><i id="barBlack" class="fill-black"></i></span><strong id="countBlack">0</strong></div>
+            </div>
+          </div>
+          <div class="impact-panel">
+            <p class="impact-panel-kicker">Estimated Real-World Equivalents</p>
+            <div class="equiv-grid">
+              <div class="equiv-card"><span>Water Conserved</span><strong id="waterSavedStat">0 L</strong><small>from paper &amp; plastic recovery</small></div>
+              <div class="equiv-card"><span>Energy Saved</span><strong id="energySavedStat">0 hrs</strong><small>LED bulb runtime equivalent</small></div>
+              <div class="equiv-card"><span>Diversion Rate</span><strong id="diversionRateStat">0%</strong><small>composted or recycled</small></div>
+            </div>
+          </div>
+        </div>
+        <div class="organic-history-strip" aria-label="Organic Waste History">
+          <div class="org-stat"><span>Organic Scanned</span><strong id="orgTotalStat">0</strong></div>
+          <div class="org-stat"><span>Green (Nitrogen)</span><strong id="orgGreenStat">0</strong></div>
+          <div class="org-stat"><span>Brown (Carbon)</span><strong id="orgBrownStat">0</strong></div>
+          <div class="org-stat"><span>Recommendations</span><strong id="orgRecStat">0</strong></div>
+          <div class="org-stat"><span>Last 7 Days</span><strong id="orgWeeklyStat">0</strong></div>
+        </div>
+        <div class="ledger-wrap"><div class="ledger-title"><p data-i18n="ledgerTitle">Recent ledger</p><button id="exportFeedback" class="text-button" type="button" data-i18n="exportCsv">Export feedback (CSV)</button></div><ol id="ledgerList" class="ledger-list"><li class="ledger-empty">No entries yet. Your readings will appear here.</li></ol></div>
+      </section>
+
+      <section class="editorial-section organic-section" id="organic" aria-labelledby="organicTitle">
+        <div class="section-heading">
+          <p data-i18n="secETag">§ E · Organic Waste Assistant</p>
+          <h2 id="organicTitle" data-i18n="secETitle">Composting &amp; Green–Brown Advisor</h2>
+          <span data-i18n="secESub">Home vs. Specialised Composting</span>
+        </div>
+
+        <div class="scanner-grid">
+          <section class="scanner-input column" aria-label="Organic waste input and picker">
+            <div class="tabbar" role="tablist" aria-label="Organic input type">
+              <button id="orgCameraTab" type="button" role="tab" aria-selected="false" aria-controls="orgCameraPanel">Live Camera</button>
+              <button id="orgUploadTab" type="button" role="tab" aria-selected="true" aria-controls="orgUploadPanel">Upload Image</button>
+            </div>
+            <div id="orgCameraPanel" class="input-panel" role="tabpanel" hidden>
+              <div class="viewfinder">
+                <video id="orgCameraFeed" autoplay muted playsinline></video>
+                <span class="corner corner-tl" aria-hidden="true"></span><span class="corner corner-tr" aria-hidden="true"></span><span class="corner corner-bl" aria-hidden="true"></span><span class="corner corner-br" aria-hidden="true"></span>
+                <p id="orgCameraMessage">Camera is off. Start it to check an organic item.</p>
+              </div>
+              <div class="button-row">
+                <button id="orgCameraStart" class="ink-button" type="button">Start camera <span>→</span></button>
+                <button id="orgCaptureBtn" class="text-button" type="button" disabled>Capture &amp; check</button>
+              </div>
+            </div>
+            <div id="orgUploadPanel" class="input-panel" role="tabpanel">
+              <label class="drop-frame" id="orgDropFrame" for="orgImageInput">
+                <input id="orgImageInput" type="file" accept="image/jpeg,image/png,image/webp,image/heic" hidden />
+                <span class="upload-mark" aria-hidden="true">❧</span>
+                <strong>Upload an organic item photo</strong>
+                <span>Checks broad organic status with your Teachable Machine model</span>
+              </label>
+            </div>
+            <div id="orgAiStatus" class="org-ai-status">
+              Upload a photo or select a specific organic item below for personalised composting instructions.
+            </div>
+            <div id="orgSuggestedRow" class="org-suggested" hidden>
+              <span>Visual colour-cue suggestions (please confirm):</span>
+              <div id="orgSuggestedBtns" class="triage-chips"></div>
+            </div>
+
+            <div class="org-picker-wrap">
+              <div class="gallery-heading"><p>Select organic waste item</p><span>14 common household &amp; garden items</span></div>
+              <div id="orgItemGrid" class="org-item-grid"></div>
+            </div>
+          </section>
+
+          <section class="dispatch column" aria-live="polite">
+            <div class="dispatch-header"><p>§ Compostability &amp; Preparation</p><span id="orgCategoryBadge" class="bin-badge green">Select an item</span></div>
+            <div id="orgEmptyState" class="empty-dispatch">
+              <span>❧</span>
+              <h3>Ready to check</h3>
+              <p>Upload a photo or pick an item from the list to check home compostability, Green/Brown pairing, and preparation steps.</p>
+            </div>
+            <div id="orgResultCard" hidden>
+              <p class="verdict-label" id="orgResultSubtitle">Organic waste guidance</p>
+              <h3 id="orgResultName" class="org-result-title">—</h3>
+              <div id="orgStatusBadge" class="route-label green">—</div>
+              <p id="orgWhyText" class="org-why">—</p>
+
+              <dl class="org-details-list">
+                <div><dt>Preparation</dt><dd id="orgPrepText">—</dd></div>
+                <div><dt>Cut into smaller pieces?</dt><dd id="orgCutText">—</dd></div>
+                <div><dt>Green / Brown pairing</dt><dd id="orgPairText">—</dd></div>
+                <div><dt>Moisture &amp; airflow</dt><dd id="orgAirText">—</dd></div>
+              </dl>
+
+              <div class="dispatch-actions">
+                <button id="orgSpeakBtn" class="ink-button" type="button">🔊 Read instructions aloud →</button>
+              </div>
+              <p class="ocr-disclaimer" id="orgDisclaimer">Scientific guidance follows aerobic home-composting principles. Always check local municipal (SWM 2026) Green Bin rules for items unsuitable for backyard bins.</p>
+            </div>
+          </section>
+        </div>
+
+        <div class="org-gb-grid" aria-label="Green and Brown Waste Classification">
+          <article class="org-gb-card green-card">
+            <p class="protocol-kicker">Nitrogen-Rich · Activators</p>
+            <h3>Green Materials</h3>
+            <p>Supply nitrogen and moisture so microbes multiply and heat up the compost pile.</p>
+            <ul>
+              <li>Fruit &amp; vegetable scraps (peels, cores)</li>
+              <li>Fresh grass clippings</li>
+              <li>Coffee grounds &amp; loose tea leaves</li>
+            </ul>
+          </article>
+          <article class="org-gb-card brown-card">
+            <p class="protocol-kicker">Carbon-Rich · Bulking Agents</p>
+            <h3>Brown Materials</h3>
+            <p>Supply carbon for microbial energy, soak up excess kitchen liquid, and keep air pockets open to stop odours.</p>
+            <ul>
+              <li>Dry leaves</li>
+              <li>Untreated corrugated cardboard &amp; dry paper</li>
+              <li>Small twigs &amp; dry garden trimmings</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="org-edu-wrap" aria-label="Composting Education Mode">
+          <div class="org-edu-head">
+            <p class="protocol-kicker">Composting Education Mode</p>
+            <h3 id="orgEduTitle">How Home Composting Works</h3>
+          </div>
+          <div id="orgEduGrid" class="method-grid"></div>
+        </div>
       </section>
 
       <section class="editorial-section methodology" id="methodology" aria-labelledby="methodTitle">
-        <div class="section-heading"><p>§ D · Methodology &amp; Dataset</p><h2 id="methodTitle">How a WasteWise reading is made</h2></div>
-        <div class="method-grid"><article><span>01</span><h3>Capture</h3><p>A clear, single-item image enters the browser.</p></article><article><span>02</span><h3>Preprocess</h3><p>The image is resized to the model’s expected input.</p></article><article><span>03</span><h3>Neural network</h3><p>The trained model compares patterns across four material classes.</p></article><article><span>04</span><h3>Disposal rule</h3><p>A material-aware, cautious route is shown for review.</p></article></div>
-        <blockquote>“A high score is a clue, not a disposal order. Check the material, contamination, and the rules where you live.”</blockquote>
-        <p class="limitations">Limitations: mixed-material packaging, low lighting, unusual angles, and objects outside the training dataset can reduce reliability. Batteries, e-waste, medicines, chemicals, and sharp items need dedicated local handling.</p>
+        <div class="section-heading"><p data-i18n="secDTag">§ D · Methodology &amp; Dataset</p><h2 id="methodTitle" data-i18n="secDTitle">How a WasteWise reading is made</h2></div>
+        <div class="method-grid">
+          <article><span>01</span><h3 data-i18n="m1Title">Capture</h3><p data-i18n="m1Desc">A clear, single-item image enters the browser locally.</p></article>
+          <article><span>02</span><h3 data-i18n="m2Title">Preprocess</h3><p data-i18n="m2Desc">The image is resized to 224×224 for the TensorFlow.js model.</p></article>
+          <article><span>03</span><h3 data-i18n="m3Title">7-Class Network</h3><p data-i18n="m3Desc">Compares patterns across Wet/Organic, Paper&amp;Cardboard, Plastic, Metal, E-Waste &amp; Hazardous, Empty, and Others.</p></article>
+          <article><span>04</span><h3 data-i18n="m4Title">SWM 2026 Engine</h3><p data-i18n="m4Desc">Applies India's April 2026 four-stream rules with condition triage and trilingual voice guidance.</p></article>
+        </div>
+        <blockquote data-i18n="quote">“A high score is a clue, not a disposal order. Check contamination, sharp edges, and India's four-stream segregation rules.”</blockquote>
+        <p class="limitations" data-i18n="limitations">Limitations: mixed-material packaging, low lighting, and unseen objects can reduce accuracy. Batteries, e-waste, medicines, chemicals, and sanitary items must never be mixed with wet or dry household waste.</p>
       </section>
     </main>
 
-    <dialog id="settingsDialog" class="settings-dialog"><form method="dialog" class="settings-panel"><button class="dialog-close" value="cancel" aria-label="Close settings">×</button><p class="section-mark">§ Settings</p><h2>Model desk</h2><p class="settings-copy">The bundled local model is the default. To use an exported online Teachable Machine model, paste its folder URL below.</p><label for="modelUrl">Teachable Machine model folder URL</label><input id="modelUrl" type="url" placeholder="https://teachablemachine.withgoogle.com/models/…/" /><p class="settings-help">Paste the URL ending in a slash. WasteWise will add model.json and metadata.json.</p><fieldset><legend>Reading mode</legend><label><input type="radio" name="mode" value="live" checked /> Live model</label><label><input type="radio" name="mode" value="demo" /> Demo mode <span>(simulated)</span></label></fieldset><div class="settings-actions"><button id="saveSettings" class="ink-button" value="default" type="button">Apply settings <span>→</span></button><button id="useLocalModel" class="text-button" value="default" type="button">Use bundled model</button></div><p id="settingsStatus" class="settings-status">Checking local model…</p></form></dialog>
-    <footer><span>WasteWise · Student-built AI waste segregation prototype</span><span>Use local disposal guidance · <button id="footerSettings" type="button">Model settings</button></span></footer>
-    <script src="./vendor/tf.min.js"></script><script src="./vendor/teachablemachine-image.min.js"></script><script src="./app.js"></script>
+    <dialog id="settingsDialog" class="settings-dialog"><form method="dialog" class="settings-panel"><button class="dialog-close" value="cancel" aria-label="Close settings">×</button><p class="section-mark">§ Settings</p><h2>Model desk</h2><p class="settings-copy">The bundled 7-class local model is the default. To use an exported online Teachable Machine model, paste its folder URL below.</p><label for="modelUrl">Teachable Machine model folder URL</label><input id="modelUrl" type="url" placeholder="https://teachablemachine.withgoogle.com/models/…/" /><p class="settings-help">Paste the URL ending in a slash. WasteWise will add model.json and metadata.json.</p><fieldset><legend>Reading mode</legend><label><input type="radio" name="mode" value="live" checked /> Live model</label><label><input type="radio" name="mode" value="demo" /> Demo mode <span>(simulated)</span></label></fieldset><div class="settings-actions"><button id="saveSettings" class="ink-button" value="default" type="button">Apply settings <span>→</span></button><button id="useLocalModel" class="text-button" value="default" type="button">Use bundled model</button></div><p id="settingsStatus" class="settings-status">Checking local model…</p></form></dialog>
+    <footer><span data-i18n="footerLeft">WasteWise · AI Waste Segregation · India SWM Rules 2026</span><span>English · हिन्दी · অসমীয়া Voice · <button id="footerSettings" type="button" data-i18n="navSettings">Settings</button></span></footer>
+    <script src="./vendor/tf.min.js"></script>
+    <script src="./vendor/teachablemachine-image.min.js"></script>
+    <script src="./vendor/tesseract/tesseract.min.js"></script>
+    <script src="./disposal-engine.js?v=11"></script>
+    <script src="./symbol-ocr.js?v=11"></script>
+    <script src="./organic-assistant.js?v=11"></script>
+    <script src="./voice-assistant.js?v=11"></script>
+    <script src="./i18n.js?v=11"></script>
+    <script src="./app.js?v=17"></script>
   </body>
 </html>

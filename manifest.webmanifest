@@ -1,0 +1,9 @@
+{
+  "name": "WasteWise — AI Waste Segregation",
+  "short_name": "WasteWise",
+  "description": "7-Class AI Waste Identification, India SWM Rules 2026 Intelligent Disposal Engine, and Trilingual Voice Assistant (Offline Ready).",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f5f0e8",
+  "theme_color": "#1a1916"
+}
