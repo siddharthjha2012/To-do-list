@@ -8,48 +8,46 @@ window.addEventListener("load", function () { window.scrollTo({ top: 0, behavior
 const LOCAL_MODEL_URL = "./model/";
 const STORAGE_KEY = "wastewise-editorial-v2";
 const Engine = window.WasteWiseEngine;
-const OCR = window.WasteWiseOCR;
-const Organic = window.WasteWiseOrganic;
 const Voice = window.WasteWiseVoice;
 const CATEGORIES = Engine.MODEL_CLASSES;
 
 const ui = Object.fromEntries(
-  "offlineStatus mastheadModelStatus modelProgress cameraTab uploadTab cameraPanel uploadPanel cameraFeed cameraMessage cameraStart cameraSwitch captureButton autoScan imageInput dropFrame inputNote emptyDispatch resultDispatch modeStamp verdictName binBadge verdictMeta scoreList ocrPanel ocrStatusBadge ocrSimpleLine ocrSimpleHint uploadedThumb preprocessedThumb ocrPrepMeta ocrCode ocrResin ocrConf ocrRawText ocrCropBtn ocrFullBtn reconcileBanner reconcileTitle reconcileDetail lowConfidence retakeButton quickSpeakButton nextItemButton flagButton feedbackForm correctionSelect resinCorrectionSelect protocolRuleTag protocolBinIcon protocolCategory protocolText protocolBin protocolWarning landfillFact reuseFact protocolSteps conditionTriage conditionChips otherFilters swmMatrix voiceToggleBtn voiceStatus voiceTranscript totalStat wetStat paperStat plasticStat metalStat ewasteStat otherStat impactStat co2Stat barGreen barBlue barRed barBlack countGreen countBlue countRed countBlack waterSavedStat energySavedStat diversionRateStat orgTotalStat orgGreenStat orgBrownStat orgRecStat orgWeeklyStat orgCameraTab orgUploadTab orgCameraPanel orgUploadPanel orgCameraFeed orgCameraMessage orgCameraStart orgCaptureBtn orgImageInput orgDropFrame orgAiStatus orgSuggestedRow orgSuggestedBtns orgItemGrid orgCategoryBadge orgEmptyState orgResultCard orgResultName orgStatusBadge orgWhyText orgPrepText orgCutText orgPairText orgAirText orgSpeakBtn orgEduTitle orgEduGrid tickerItems tickerImpact ledgerList resetStats exportFeedback languageDialog settingsDialog openSettings footerSettings modelUrl saveSettings useLocalModel settingsStatus"
+  "offlineStatus mastheadModelStatus modelProgress cameraTab uploadTab cameraPanel uploadPanel cameraFeed cameraMessage cameraStart cameraSwitch captureButton autoScan imageInput dropFrame inputNote emptyDispatch resultDispatch modeStamp verdictName binBadge verdictMeta scoreList qualityNotice lowConfidence lowConfMsg retakeButton quickSpeakButton nextItemButton flagButton feedbackForm correctionSelect localProfileSelect localProfileNote itemSubtypeBar itemSubtypeBtns conditionalQuestions qaList protocolRuleTag protocolBinIcon protocolCategory protocolMaterial protocolBin protocolWarning envFact reuseFact protocolSteps protocolMethod protocolAvoid otherFilters swmMatrix voiceToggleBtn voiceStatus voiceTranscript totalStat wetStat paperStat plasticStat metalStat ewasteStat otherStat impactStat co2Stat barGreen barBlue barRed barBlack countGreen countBlue countRed countBlack waterSavedStat energySavedStat diversionRateStat tickerItems tickerImpact ledgerList resetStats exportFeedback languageDialog settingsDialog openSettings footerSettings modelUrl saveSettings useLocalModel settingsStatus"
     .split(" ").map(function (id) { return [id, document.getElementById(id)]; })
 );
 ui.inputNote = document.querySelector(".input-note");
 
 let model = null;
 let stream = null;
-let orgStream = null;
 let frontCamera = false;
 let autoTimer = null;
+let autoScanBuffer = [];
 let selection = null;
 let currentResult = null;
-let currentOcrResult = null;
-let currentOrganicId = null;
 let currentDecision = null;
 let currentLedgerId = null;
 let isScanning = false;
-let ocrBusy = false;
-let activeConditions = { soiled: false, multiLayer: false, sharp: false, hazardousMix: false, sanitary: false };
+let activeItemId = null;
+let activeAnswers = {};
+let disposalCustomized = false;
 let activeOtherSubType = "sanitary";
 let appState = loadState();
 
 function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    const defaultRegion = (saved.region && Engine && Engine.LOCAL_PROFILES && Engine.LOCAL_PROFILES[saved.region]) ? saved.region : "household";
     return {
       mode: saved.mode || "live",
       customUrl: saved.customUrl || "",
       lang: saved.lang || "en",
+      region: defaultRegion,
       autoVoice: saved.autoVoice !== undefined ? Boolean(saved.autoVoice) : true,
       history: Array.isArray(saved.history) ? saved.history : [],
-      organicHistory: Array.isArray(saved.organicHistory) ? saved.organicHistory : [],
       feedback: Array.isArray(saved.feedback) ? saved.feedback : []
     };
   } catch (_) {
-    return { mode: "live", customUrl: "", lang: "en", autoVoice: true, history: [], organicHistory: [], feedback: [] };
+    return { mode: "live", customUrl: "", lang: "en", region: "household", autoVoice: true, history: [], feedback: [] };
   }
 }
 function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); }
@@ -104,6 +102,7 @@ function setTabs(kind) {
 }
 function stopCamera() {
   if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+  autoScanBuffer = [];
   if (stream) stream.getTracks().forEach(function (track) { track.stop(); });
   stream = null;
   ui.cameraFeed.srcObject = null;
@@ -196,6 +195,11 @@ function sampleImage(kind) {
     ctx.fillRect(160, 80, 160, 175); ctx.strokeRect(160, 80, 160, 175);
     ctx.fillStyle = "#b5192c"; ctx.fillRect(195, 58, 28, 22); ctx.fillRect(257, 58, 28, 22);
     ctx.fillStyle = "#f5f0e8"; ctx.font = "700 48px Arial"; ctx.textAlign = "center"; ctx.fillText("⚡", 240, 185);
+  } else if (kind === "Empty") {
+    ctx.strokeStyle = "#9e9c97";
+    ctx.setLineDash([10, 8]);
+    ctx.strokeRect(120, 52, 240, 210);
+    ctx.setLineDash([]);
   } else {
     ctx.fillStyle = "#78967a";
     ctx.beginPath(); ctx.arc(240, 162, 86, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -203,7 +207,7 @@ function sampleImage(kind) {
   }
 
   ctx.fillStyle = "#1a1916"; ctx.font = "700 17px Arial"; ctx.textAlign = "center";
-  ctx.fillText(kind.toUpperCase() + " SPECIMEN", 240, 306);
+  ctx.fillText(kind.toUpperCase() + " DEMO", 240, 306);
   return canvas.toDataURL("image/png");
 }
 
@@ -216,117 +220,41 @@ function demoPredictions(expected) {
 }
 
 function resetTriage() {
-  activeConditions = { soiled: false, multiLayer: false, sharp: false, hazardousMix: false, sanitary: false };
+  activeItemId = null;
+  activeAnswers = {};
+  disposalCustomized = false;
   activeOtherSubType = "sanitary";
-  ui.otherFilters.querySelectorAll("button").forEach(function (b) {
-    b.classList.toggle("active", b.dataset.other === "sanitary");
-  });
 }
 
-async function runOcrAnalysis(cropOption) {
-  if (!OCR || !selection || !selection.element) return null;
-  if (ocrBusy) return currentOcrResult;
-  ocrBusy = true;
-  if (ui.ocrStatusBadge) {
-    ui.ocrStatusBadge.textContent = "Reading OCR…";
-    ui.ocrStatusBadge.className = "ocr-badge";
-  }
+function inspectImageQuality(imageEl) {
   try {
-    const res = await OCR.analyzeImage(selection.element, cropOption ? { crop: cropOption } : undefined);
-    currentOcrResult = res;
-    return res;
-  } catch (err) {
-    currentOcrResult = {
-      status: "unreadable",
-      resinCode: null,
-      resinInfo: null,
-      nonPlastic: null,
-      extractedText: "",
-      confidence: 0,
-      reason: "OCR engine encountered an error: " + (err && err.message ? err.message : "unknown error")
-    };
-    return currentOcrResult;
-  } finally {
-    ocrBusy = false;
-  }
-}
-
-function renderOcrPanel(ocrRes, tmCategory, tmConfidence) {
-  if (!ui.ocrPanel) return;
-  if (ui.uploadedThumb && selection && selection.dataUrl) {
-    ui.uploadedThumb.src = selection.dataUrl;
-  }
-  if (!ocrRes) {
-    ui.ocrStatusBadge.textContent = ocrBusy ? "Checking…" : "Ready";
-    ui.ocrStatusBadge.className = "ocr-badge";
-    if (ui.ocrSimpleLine) ui.ocrSimpleLine.textContent = ocrBusy ? "Looking for a printed recycling number…" : "Waiting to check symbol.";
-    if (ui.ocrSimpleHint) ui.ocrSimpleHint.textContent = "";
-    ui.ocrCode.textContent = "—";
-    ui.ocrResin.textContent = "—";
-    ui.ocrConf.textContent = "—";
-    ui.ocrRawText.textContent = "—";
-    ui.reconcileBanner.hidden = true;
-    return;
-  }
-
-  if (ui.preprocessedThumb && ocrRes.preprocessedDataUrl) {
-    ui.preprocessedThumb.src = ocrRes.preprocessedDataUrl;
-    if (ui.ocrPrepMeta && ocrRes.preprocessedSize) {
-      ui.ocrPrepMeta.textContent = "Preprocessed (" + ocrRes.preprocessedSize + " · Grayscale · Sharpened)";
+    const w = 48, h = 48;
+    const canvas = document.createElement("canvas");
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(imageEl, 0, 0, w, h);
+    const data = ctx.getImageData(0, 0, w, h).data;
+    const n = data.length / 4;
+    let sum = 0;
+    const lums = new Float32Array(n);
+    for (let i = 0, p = 0; i < n; i++, p += 4) {
+      const lum = 0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2];
+      lums[i] = lum;
+      sum += lum;
     }
-  }
-
-  const rec = OCR ? OCR.reconcileSystems(tmCategory, tmConfidence, ocrRes) : null;
-
-  if (ocrRes.status === "detected" && ocrRes.resinInfo) {
-    if (ui.ocrSimpleLine) {
-      ui.ocrSimpleLine.textContent = "Plastic Code " + ocrRes.resinCode + " (" + ocrRes.resinInfo.symbol + ")" + (ocrRes.manualOverride ? " · Manual" : "");
+    const mean = sum / n;
+    let sq = 0;
+    for (let i = 0; i < n; i++) {
+      const diff = lums[i] - mean;
+      sq += diff * diff;
     }
-    if (ui.ocrSimpleHint) {
-      ui.ocrSimpleHint.textContent = "Commonly used in: " + ocrRes.resinInfo.examples + ".";
-    }
-    ui.ocrCode.textContent = "Code " + ocrRes.resinCode + (ocrRes.manualOverride ? " (Manual)" : "");
-    ui.ocrResin.textContent = ocrRes.resinInfo.symbol + " — " + ocrRes.resinInfo.fullName;
-    ui.ocrConf.textContent = ocrRes.manualOverride ? "Manual entry" : (ocrRes.confidence.toFixed(1) + "%");
-    ui.ocrStatusBadge.textContent = rec && rec.hasConflict ? "Mismatch" : "Code Found";
-    ui.ocrStatusBadge.className = "ocr-badge " + (rec && rec.hasConflict ? "conflict" : "detected");
-  } else if (ocrRes.status === "non_plastic_code" && ocrRes.nonPlastic) {
-    if (ui.ocrSimpleLine) ui.ocrSimpleLine.textContent = ocrRes.nonPlastic.label + " (" + ocrRes.nonPlastic.code + ")";
-    if (ui.ocrSimpleHint) ui.ocrSimpleHint.textContent = "This is a non-plastic packaging recycling mark.";
-    ui.ocrCode.textContent = ocrRes.nonPlastic.code;
-    ui.ocrResin.textContent = ocrRes.nonPlastic.label + " (Non-plastic)";
-    ui.ocrConf.textContent = ocrRes.confidence.toFixed(1) + "%";
-    ui.ocrStatusBadge.textContent = rec && rec.hasConflict ? "Mismatch" : "Found";
-    ui.ocrStatusBadge.className = "ocr-badge " + (rec && rec.hasConflict ? "conflict" : "detected");
-  } else {
-    if (ui.ocrSimpleLine) ui.ocrSimpleLine.textContent = "No recycling number found on this item.";
-    if (ui.ocrSimpleHint) ui.ocrSimpleHint.textContent = "Not all items have a printed code. Follow the main bin guidance below.";
-    ui.ocrCode.textContent = ocrRes.status === "uncertain_text" ? "Unconfirmed" : "None detected";
-    ui.ocrResin.textContent = ocrRes.status === "uncertain_text" ? "No verified resin code (1–7)" : "Unreadable / No symbol";
-    ui.ocrConf.textContent = ocrRes.confidence ? (ocrRes.confidence.toFixed(1) + "%") : "—";
-    ui.ocrStatusBadge.textContent = "No Code";
-    ui.ocrStatusBadge.className = "ocr-badge unreadable";
-  }
-
-  ui.ocrRawText.textContent = ocrRes.extractedText ? ocrRes.extractedText : "None (unreadable or absent)";
-
-  if (rec && ui.reconcileBanner) {
-    if (rec.hasConflict) {
-      ui.reconcileBanner.hidden = false;
-      ui.reconcileBanner.className = "reconcile-banner conflict";
-      ui.reconcileTitle.textContent = "Please double-check this item";
-      ui.reconcileDetail.textContent =
-        "The picture looks like \"" + tmCategory + "\", but the printed symbol says \"" +
-        (ocrRes.resinInfo ? ("Plastic Code " + ocrRes.resinCode + " · " + ocrRes.resinInfo.symbol) : ocrRes.nonPlastic.code) +
-        "\". Check the item carefully before putting it in a bin.";
-    } else if (rec.state === "agreed") {
-      ui.reconcileBanner.hidden = false;
-      ui.reconcileBanner.className = "reconcile-banner agreed";
-      ui.reconcileTitle.textContent = "Confirmed match";
-      ui.reconcileDetail.textContent = "Both the picture check and the printed code agree.";
-    } else {
-      ui.reconcileBanner.hidden = true;
-    }
+    const std = Math.sqrt(sq / n);
+    if (mean < 42) return "Lighting notice: image appears too dark — move to brighter, even lighting for a reliable reading.";
+    if (mean > 235) return "Lighting notice: image appears overexposed or washed out — reduce glare before deciding.";
+    if (std < 12) return "Framing notice: very low contrast — ensure a single waste item is clearly in focus.";
+    return "";
+  } catch (_) {
+    return "";
   }
 }
 
@@ -337,44 +265,49 @@ async function runScan(auto) {
     Voice.unlock();
   }
   if (!auto) {
+    autoScanBuffer = [];
     resetTriage();
-    currentOcrResult = null;
     if (selection.subType) {
       activeOtherSubType = selection.subType;
-      ui.otherFilters.querySelectorAll("button").forEach(function (b) {
-        b.classList.toggle("active", b.dataset.other === activeOtherSubType);
-      });
     }
   }
   let predictions;
-  ui.emptyDispatch.hidden = false;
-  ui.emptyDispatch.innerHTML = "<span>…</span><h3>Reading the item</h3><p>Running System A (Visual AI) and System B (OCR Symbol Reader)…</p>";
-  ui.resultDispatch.hidden = true;
+  if (!auto || !currentResult) {
+    ui.emptyDispatch.hidden = false;
+    ui.emptyDispatch.innerHTML = "<span>…</span><h3>Reading the item</h3><p>Comparing visible patterns across 7 waste classes.</p>";
+    ui.resultDispatch.hidden = true;
+  }
   try {
     const isPreset = Boolean(selection.expected);
-    const sysAPromise = (appState.mode === "demo" || isPreset)
-      ? Promise.resolve(demoPredictions(selection.expected))
-      : (model ? model.predict(selection.element) : Promise.reject(new Error("The live model is not connected.")));
-
-    const sysBPromise = (!auto || !ocrBusy) ? runOcrAnalysis() : Promise.resolve(currentOcrResult);
-
-    // Render System A and play custom voice immediately without waiting for slow OCR
-    predictions = await sysAPromise;
+    if (appState.mode === "demo" || isPreset) predictions = demoPredictions(selection.expected);
+    else {
+      if (!model) throw new Error("The live model is not connected.");
+      predictions = await model.predict(selection.element);
+    }
     predictions = predictions
       .map(function (item) { return { className: canonical(item.className), probability: Number(item.probability) }; })
       .sort(function (a, b) { return b.probability - a.probability; });
-    renderResult(predictions, appState.mode === "demo" || isPreset, false, null);
+
+    // 3-frame majority smoothing during live camera auto-scan
+    if (auto) {
+      autoScanBuffer.push(predictions[0].className);
+      if (autoScanBuffer.length > 3) autoScanBuffer.shift();
+      const counts = {};
+      autoScanBuffer.forEach(function (c) { counts[c] = (counts[c] || 0) + 1; });
+      const stableClass = Object.keys(counts).find(function (k) { return counts[k] >= 2; });
+      if (!stableClass && currentResult) {
+        isScanning = false;
+        return;
+      }
+    }
+
+    const qualityMsg = isPreset ? "" : inspectImageQuality(selection.element);
+    renderResult(predictions, appState.mode === "demo" || isPreset, false, qualityMsg);
     if (canonical(predictions[0].className) !== "Empty" && (!auto || !currentLedgerId)) {
       addLedger(predictions);
     }
     if (!auto) {
       speakCurrentGuidance();
-    }
-
-    // Update UI with System B OCR + reconciliation once OCR completes
-    const ocrRes = await sysBPromise;
-    if (currentResult) {
-      renderResult(predictions, appState.mode === "demo" || isPreset, true, ocrRes);
     }
   } catch (error) {
     ui.emptyDispatch.hidden = false;
@@ -385,16 +318,19 @@ async function runScan(auto) {
   }
 }
 
-function renderResult(predictions, isDemo, restored, ocrRes) {
+function renderResult(predictions, isDemo, restored, qualityMsg) {
   const top = predictions[0];
+  const second = predictions[1] || { className: "", probability: 0 };
   const name = canonical(top.className);
+  const margin = top.probability - second.probability;
+  const isAmbiguous = name !== "Empty" && (top.probability < 0.7 || margin < 0.15);
+
   currentResult = { predictions: predictions, category: name, confidence: top.probability, isDemo: isDemo };
-  if (ocrRes !== undefined) currentOcrResult = ocrRes;
   ui.emptyDispatch.hidden = true;
   ui.resultDispatch.hidden = false;
   ui.verdictName.textContent = name;
   const isPreset = Boolean(selection && selection.expected);
-  ui.verdictMeta.textContent = (isPreset ? "Specimen preset · " : (isDemo ? "Demo result · simulated confidence · " : "Live 7-class model · ")) + pct(top.probability);
+  ui.verdictMeta.textContent = (isPreset ? "Demo preset · " : (isDemo ? "Demo result · simulated confidence · " : "Live 7-class model · ")) + pct(top.probability);
 
   ui.scoreList.replaceChildren();
   CATEGORIES.forEach(function (category) {
@@ -406,30 +342,76 @@ function renderResult(predictions, isDemo, restored, ocrRes) {
     ui.scoreList.append(row);
   });
 
-  ui.lowConfidence.hidden = top.probability >= 0.7 || name === "Empty";
-  if (ui.correctionSelect) ui.correctionSelect.value = name;
-  if (ui.resinCorrectionSelect) {
-    ui.resinCorrectionSelect.value = currentOcrResult && currentOcrResult.resinCode ? currentOcrResult.resinCode : "";
+  if (ui.qualityNotice) {
+    if (qualityMsg && name !== "Empty") {
+      ui.qualityNotice.hidden = false;
+      ui.qualityNotice.textContent = qualityMsg;
+    } else {
+      ui.qualityNotice.hidden = true;
+    }
   }
-  renderOcrPanel(currentOcrResult, name, top.probability);
-  renderConditionChips(name);
+
+  ui.lowConfidence.hidden = !isAmbiguous;
+  if (isAmbiguous && ui.lowConfMsg) {
+    if (margin < 0.15 && second.className) {
+      ui.lowConfMsg.textContent =
+        "Close score between " + name + " (" + pct(top.probability) + ") and " +
+        canonical(second.className) + " (" + pct(second.probability) + ") — try better lighting or confirm manually.";
+    } else {
+      ui.lowConfMsg.textContent = "The AI couldn't identify this clearly — try in a different lighting or place.";
+    }
+  }
+
+  if (ui.correctionSelect) ui.correctionSelect.value = name;
   updateDisposalEngine();
   if (!restored) ui.feedbackForm.hidden = true;
 }
 
-function renderConditionChips(category) {
-  const relevant = Engine.evaluateDisposal(category).relevantConditions;
-  ui.conditionChips.replaceChildren();
-  ui.conditionTriage.hidden = relevant.length === 0;
+function renderItemSubtypeButtons(decision) {
+  if (!ui.itemSubtypeBar || !ui.itemSubtypeBtns) return;
+  const list = decision.availableItems || [];
+  ui.itemSubtypeBar.hidden = list.length <= 1;
+  ui.itemSubtypeBtns.replaceChildren();
   const lang = appState.lang;
-
-  relevant.forEach(function (key) {
+  list.forEach(function (id) {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "triage-chip" + (activeConditions[key] ? " active" : "");
-    btn.dataset.condition = key;
-    btn.textContent = Engine.CONDITION_LABELS[key][lang] || Engine.CONDITION_LABELS[key].en;
-    ui.conditionChips.append(btn);
+    btn.className = "triage-chip" + (decision.itemId === id ? " active" : "");
+    btn.dataset.itemId = id;
+    btn.textContent = Engine.getItemLabel(id, lang);
+    ui.itemSubtypeBtns.append(btn);
+  });
+}
+
+function renderConditionalQuestions(decision) {
+  if (!ui.conditionalQuestions || !ui.qaList) return;
+  const qs = decision.questions || [];
+  ui.conditionalQuestions.hidden = qs.length === 0;
+  ui.qaList.replaceChildren();
+  const lang = appState.lang;
+
+  qs.forEach(function (q) {
+    const wrap = document.createElement("div");
+    wrap.className = "qa-item";
+    const p = document.createElement("p");
+    p.textContent = q.prompt[lang] || q.prompt.en;
+    const btns = document.createElement("div");
+    btns.className = "qa-btns";
+
+    [["yes", q.yes], ["no", q.no]].forEach(function (pair) {
+      const val = pair[0];
+      const lbl = pair[1];
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "qa-btn" + (activeAnswers[q.id] === val ? " active" : "");
+      b.dataset.qId = q.id;
+      b.dataset.qVal = val;
+      b.textContent = lbl[lang] || lbl.en;
+      btns.append(b);
+    });
+
+    wrap.append(p, btns);
+    ui.qaList.append(wrap);
   });
 }
 
@@ -440,76 +422,83 @@ function updateDisposalEngine() {
 
   const decision = Engine.evaluateDisposal(category, {
     confidence: confidence,
-    conditions: activeConditions,
+    region: appState.region,
+    itemId: activeItemId,
+    answers: activeAnswers,
     subType: activeOtherSubType
   });
   currentDecision = decision;
+
+  if (ui.localProfileSelect && Engine.LOCAL_PROFILES) {
+    ui.localProfileSelect.value = decision.regionId;
+    Array.from(ui.localProfileSelect.options).forEach(function (opt) {
+      const prof = Engine.LOCAL_PROFILES[opt.value];
+      if (prof) opt.textContent = prof.label[lang] || prof.label.en;
+    });
+  }
+  if (ui.localProfileNote && decision.localNote) {
+    ui.localProfileNote.textContent = decision.localNote[lang] || decision.localNote.en;
+  }
 
   if (currentResult) {
     ui.binBadge.textContent = decision.stream.shortBin[lang];
     ui.binBadge.className = "bin-badge " + decision.stream.tone;
   }
 
+  renderItemSubtypeButtons(decision);
+  renderConditionalQuestions(decision);
+
   ui.protocolRuleTag.textContent = decision.stream.ruleTag;
   ui.protocolBinIcon.className = "bin-icon " + decision.stream.tone;
-  ui.protocolCategory.textContent = decision.routeTitle[lang];
-  ui.protocolText.textContent = decision.summary[lang];
+  ui.protocolCategory.textContent = decision.itemName[lang] || decision.itemName.en;
+  if (ui.protocolMaterial) {
+    ui.protocolMaterial.textContent = decision.materialType[lang] || decision.materialType.en;
+  }
   ui.protocolBin.textContent = decision.stream.bin[lang];
   ui.protocolBin.className = "route-label " + decision.stream.tone;
 
-  const FACTS = {
-    "Wet/Organic": ["Decomposes in 2–6 weeks; composting prevents landfill methane.", "Turn fruit peels and coffee grounds into nutrient-rich garden compost."],
-    "Paper&Cardboard": ["Decomposes in 2–6 weeks; recycling 1 tonne of paper saves ~17 trees and 26,000 L of water.", "Use scrap sheets for rough notes, or fold cardboard cartons into desk organizers."],
-    "Plastic": ["Takes 450+ years in a landfill; recycling saves ~66% of the energy needed for virgin plastic.", "Refill sturdy bottles or repurpose rigid tubs for storage before recycling."],
-    "Metal": ["Aluminium takes 200+ years to break down, yet recycles infinitely using 95% less energy.", "Wash and reuse sturdy tin containers as pen holders or planters."],
-    "E-Waste & Hazardous": ["Never decomposes safely; heavy metals (lead, mercury) leach into groundwater.", "Donate working electronics or return old batteries to authorised collection bins."],
-    "Others": ["Mixed materials often cannot be separated once compacted in a landfill.", "Repair textiles, reuse glass jars for pantry storage, and wrap sanitary waste."],
-    "Empty": ["Properly segregating waste at source prevents methane emissions and recovers valuable materials.", "Check if the container, bag, or box can be repaired, refilled, or repurposed first."]
-  };
-  const pair = FACTS[category] || FACTS.Empty;
-  ui.landfillFact.textContent = pair[0];
-  ui.reuseFact.textContent = pair[1];
+  if (ui.envFact) ui.envFact.textContent = decision.envExplanation[lang] || decision.envExplanation.en;
+  if (ui.reuseFact) {
+    if (decision.reuse) {
+      ui.reuseFact.textContent = decision.reuse[lang] || decision.reuse.en;
+    } else if (decision.reuseBlockedReason) {
+      ui.reuseFact.textContent = decision.reuseBlockedReason[lang] || decision.reuseBlockedReason.en;
+    } else {
+      ui.reuseFact.textContent = "Scan an item to check whether safe reuse is possible.";
+    }
+  }
 
-  if (decision.warning) {
+  const warnParts = [];
+  if (decision.safetyWarning) warnParts.push(decision.safetyWarning[lang] || decision.safetyWarning.en);
+  if (decision.lowConfidenceWarning) warnParts.push(decision.lowConfidenceWarning[lang] || decision.lowConfidenceWarning.en);
+  if (warnParts.length) {
     ui.protocolWarning.hidden = false;
-    ui.protocolWarning.textContent = decision.warning[lang];
+    ui.protocolWarning.textContent = warnParts.join(" ");
   } else {
     ui.protocolWarning.hidden = true;
   }
 
-  // Integrate System B reconciliation & resin guidance without overriding conflicts
-  if (OCR && currentResult && currentOcrResult) {
-    const rec = OCR.reconcileSystems(category, confidence, currentOcrResult);
-    if (rec.hasConflict) {
-      ui.protocolWarning.hidden = false;
-      ui.protocolWarning.textContent = rec.headline + " — " + rec.detail;
-    } else if (currentOcrResult.status === "detected" && currentOcrResult.resinInfo) {
-      ui.protocolText.textContent =
-        decision.summary[lang] + " [Resin " + currentOcrResult.resinCode + " · " + currentOcrResult.resinInfo.symbol + ": " + currentOcrResult.resinInfo.recyclabilityNote + "]";
-    }
-  }
+  if (ui.protocolMethod) ui.protocolMethod.textContent = decision.disposalMethod[lang] || decision.disposalMethod.en;
+  if (ui.protocolAvoid) ui.protocolAvoid.textContent = decision.avoid[lang] || decision.avoid.en;
 
   const STEP_ICONS = ["▤", "⇄", "✓", "⚠"];
+  const STEP_PREFIX = { en: "Step", hi: "कदम", as: "পদক্ষেপ" };
+  const stepWord = STEP_PREFIX[lang] || STEP_PREFIX.en;
   ui.protocolSteps.replaceChildren();
-  decision.steps[lang].forEach(function (step, index) {
+  (decision.steps || []).forEach(function (stepObj, index) {
     const li = document.createElement("li");
-    li.innerHTML = "<span class='step-icon' aria-hidden='true'>" + (STEP_ICONS[index] || "•") + "</span><span>0" + (index + 1) + "</span><p></p>";
-    li.querySelector("p").textContent = step;
+    const titleText = stepObj && stepObj.title ? (stepObj.title[lang] || stepObj.title.en || "") : "";
+    const bodyText = stepObj && stepObj.text ? (stepObj.text[lang] || stepObj.text.en || "") : (typeof stepObj === "string" ? stepObj : "");
+    li.innerHTML = "<span class='step-icon' aria-hidden='true'>" + (STEP_ICONS[index] || "•") + "</span><span>0" + (index + 1) + "</span><div class='step-content'><strong class='step-title'></strong><p></p></div>";
+    li.querySelector(".step-title").textContent = stepWord + " " + (index + 1) + (titleText ? " – " + titleText + ":" : ":");
+    li.querySelector("p").textContent = bodyText;
     ui.protocolSteps.append(li);
   });
 
-  ui.otherFilters.hidden = category !== "Others";
-  ui.otherFilters.querySelectorAll("button[data-other]").forEach(function (btn) {
-    const key = btn.dataset.other;
-    if (Engine.OTHER_SUBTYPES[key]) btn.textContent = Engine.OTHER_SUBTYPES[key][lang];
-  });
-
-  // Highlight active stream in the 4-bin matrix
   ui.swmMatrix.querySelectorAll(".swm-card").forEach(function (card) {
     card.classList.toggle("is-active", card.dataset.stream === decision.stream.id);
   });
 
-  // Update transcript preview if already visible
   if (!ui.voiceTranscript.hidden) {
     ui.voiceTranscript.textContent = Engine.buildSpeechScript(decision, lang);
   }
@@ -534,13 +523,7 @@ function setLanguage(lang) {
   });
   applyUiLanguage(appState.lang);
   ui.voiceStatus.textContent = Voice.getVoiceStatus(appState.lang);
-  if (currentResult) renderConditionChips(currentResult.category);
   updateDisposalEngine();
-  if (Organic) {
-    renderOrganicItemGrid();
-    renderOrganicEducation();
-    if (currentOrganicId) renderOrganicResult(currentOrganicId);
-  }
   if (Voice.isSpeaking()) speakCurrentGuidance();
 }
 
@@ -574,6 +557,7 @@ function speakCurrentGuidance() {
   ui.voiceTranscript.hidden = false;
   ui.voiceTranscript.textContent = script;
 
+  const audioKey = disposalCustomized ? null : audioKeyForDecision(currentDecision);
   Voice.speak(script, appState.lang, {
     onStart: function () {
       updateVoiceButtons(true);
@@ -587,7 +571,7 @@ function speakCurrentGuidance() {
       updateVoiceButtons(false);
       ui.voiceStatus.textContent = msg;
     }
-  }, audioKeyForDecision(currentDecision));
+  }, audioKey);
 }
 
 function toggleVoice() {
@@ -607,7 +591,7 @@ function thumbnail(dataUrl) {
 function addLedger(predictions) {
   const top = predictions[0];
   const category = canonical(top.className);
-  const decision = Engine.evaluateDisposal(category, { conditions: activeConditions, subType: activeOtherSubType });
+  const decision = Engine.evaluateDisposal(category, { region: appState.region, itemId: activeItemId, answers: activeAnswers, subType: activeOtherSubType });
   const record = {
     id: Date.now(),
     category: category,
@@ -651,7 +635,7 @@ function renderLedger() {
 }
 function renderStats() {
   const totals = { "Wet/Organic": 0, "Paper&Cardboard": 0, Plastic: 0, Metal: 0, "E-Waste & Hazardous": 0, Others: 0 };
-  const streamTotals = { green: 0, blue: 0, red: 0, black: 0 };
+  const streamTotals = { green: 0, blue: 0, red: 0, black: 0, special: 0 };
   let totalCo2 = 0;
   let waterLitres = 0;
   let ledHours = 0;
@@ -662,7 +646,8 @@ function renderStats() {
     totalCo2 += Number(record.co2 || 18);
 
     const streamId = record.stream || Engine.evaluateDisposal(c).stream.id;
-    if (streamTotals[streamId] !== undefined) streamTotals[streamId] += 1;
+    const barKey = streamId === "special" ? "black" : streamId;
+    if (streamTotals[barKey] !== undefined) streamTotals[barKey] += 1;
 
     if (c === "Paper&Cardboard") { waterLitres += 1.4; ledHours += 2.5; }
     else if (c === "Plastic") { waterLitres += 0.8; ledHours += 3.2; }
@@ -706,16 +691,17 @@ function restoreLedger(id) {
   const record = appState.history.find(function (item) { return item.id === Number(id); });
   if (!record) return;
   currentLedgerId = record.id;
-  currentOcrResult = null;
   resetTriage();
-  renderResult(record.scores, record.demo, true, null);
+  renderResult(record.scores, record.demo, true);
   document.getElementById("scanner").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 function resetScanner() {
   Voice.stop();
   updateVoiceButtons(false);
-  selection = null; currentResult = null; currentOcrResult = null; currentLedgerId = null; ocrBusy = false;
+  autoScanBuffer = [];
+  selection = null; currentResult = null; currentLedgerId = null;
   resetTriage();
+  if (ui.qualityNotice) ui.qualityNotice.hidden = true;
   ui.dropFrame.style.backgroundImage = ""; ui.dropFrame.classList.remove("has-image");
   ui.inputNote.textContent = "For the clearest reading, use one main object, neutral light, and a simple background.";
   ui.resultDispatch.hidden = true; ui.emptyDispatch.hidden = false;
@@ -726,22 +712,6 @@ function saveFeedback(event) {
   event.preventDefault();
   if (!currentResult || !currentLedgerId) return;
   const correction = canonical(ui.correctionSelect.value);
-  const manualResin = ui.resinCorrectionSelect ? ui.resinCorrectionSelect.value : "";
-
-  if (manualResin && OCR && OCR.RESIN_CATALOG[manualResin]) {
-    const info = OCR.RESIN_CATALOG[manualResin];
-    currentOcrResult = Object.assign({}, currentOcrResult || {}, {
-      status: "detected",
-      resinCode: manualResin,
-      resinInfo: info,
-      manualOverride: true,
-      extractedText: (currentOcrResult && currentOcrResult.extractedText) || ("Manual resin code " + manualResin),
-      confidence: 100
-    });
-  } else if (ui.resinCorrectionSelect && manualResin === "" && currentOcrResult && currentOcrResult.manualOverride) {
-    currentOcrResult = null;
-  }
-
   const record = appState.history.find(function (item) { return item.id === currentLedgerId; });
   if (record) {
     const decision = Engine.evaluateDisposal(correction);
@@ -750,8 +720,6 @@ function saveFeedback(event) {
       scanId: record.id,
       predicted: record.category,
       corrected: correction,
-      ocrCode: currentOcrResult && currentOcrResult.resinCode ? currentOcrResult.resinCode : "none",
-      correctedResin: manualResin || "none",
       time: timestamp()
     });
     record.category = correction;
@@ -761,14 +729,14 @@ function saveFeedback(event) {
     record.scores = record.scores
       .map(function (score) { return { className: canonical(score.className), probability: canonical(score.className) === correction ? Math.max(score.probability, 0.72) : score.probability }; })
       .sort(function (a, b) { return b.probability - a.probability; });
-    saveState(); renderStats(); renderLedger(); renderResult(record.scores, record.demo, true, currentOcrResult);
+    saveState(); renderStats(); renderLedger(); renderResult(record.scores, record.demo, true);
     ui.feedbackForm.hidden = true;
   }
 }
 function exportFeedback() {
-  const rows = [["timestamp", "scan_id", "predicted", "corrected", "ocr_code", "corrected_resin"]].concat(
+  const rows = [["timestamp", "scan_id", "predicted", "corrected"]].concat(
     appState.feedback.map(function (entry) {
-      return [entry.time, entry.scanId, entry.predicted, entry.corrected, entry.ocrCode || "", entry.correctedResin || ""];
+      return [entry.time, entry.scanId, entry.predicted, entry.corrected];
     })
   );
   const text = rows.map(function (row) { return row.map(function (cell) { return '"' + String(cell).replace(/"/g, '""') + '"'; }).join(","); }).join("\n");
@@ -828,40 +796,37 @@ ui.nextItemButton.addEventListener("click", resetScanner);
 ui.flagButton.addEventListener("click", function () { ui.feedbackForm.hidden = !ui.feedbackForm.hidden; });
 ui.feedbackForm.addEventListener("submit", saveFeedback);
 
-if (ui.ocrCropBtn) {
-  ui.ocrCropBtn.addEventListener("click", async function () {
-    if (!selection || !currentResult) return;
-    ocrBusy = false;
-    const res = await runOcrAnalysis({ x: 0.2, y: 0.2, w: 0.6, h: 0.6 });
-    renderResult(currentResult.predictions, currentResult.isDemo, true, res);
-  });
-}
-if (ui.ocrFullBtn) {
-  ui.ocrFullBtn.addEventListener("click", async function () {
-    if (!selection || !currentResult) return;
-    ocrBusy = false;
-    const res = await runOcrAnalysis({ x: 0, y: 0, w: 1, h: 1 });
-    renderResult(currentResult.predictions, currentResult.isDemo, true, res);
+if (ui.localProfileSelect) {
+  ui.localProfileSelect.addEventListener("change", function () {
+    appState.region = ui.localProfileSelect.value || "household";
+    saveState();
+    disposalCustomized = true;
+    updateDisposalEngine();
   });
 }
 
-ui.conditionChips.addEventListener("click", function (event) {
-  const btn = event.target.closest("button[data-condition]");
-  if (!btn) return;
-  const key = btn.dataset.condition;
-  activeConditions[key] = !activeConditions[key];
-  btn.classList.toggle("active", activeConditions[key]);
-  updateDisposalEngine();
-});
+if (ui.itemSubtypeBtns) {
+  ui.itemSubtypeBtns.addEventListener("click", function (event) {
+    const btn = event.target.closest("button[data-item-id]");
+    if (!btn) return;
+    activeItemId = btn.dataset.itemId;
+    activeAnswers = {};
+    disposalCustomized = true;
+    updateDisposalEngine();
+  });
+}
 
-ui.otherFilters.addEventListener("click", function (event) {
-  const button = event.target.closest("button[data-other]");
-  if (!button) return;
-  ui.otherFilters.querySelectorAll("button").forEach(function (item) { item.classList.remove("active"); });
-  button.classList.add("active");
-  activeOtherSubType = button.dataset.other;
-  updateDisposalEngine();
-});
+if (ui.qaList) {
+  ui.qaList.addEventListener("click", function (event) {
+    const btn = event.target.closest("button[data-q-id]");
+    if (!btn) return;
+    const qId = btn.dataset.qId;
+    const qVal = btn.dataset.qVal;
+    activeAnswers[qId] = activeAnswers[qId] === qVal ? undefined : qVal;
+    disposalCustomized = true;
+    updateDisposalEngine();
+  });
+}
 
 document.querySelectorAll(".lang-btn, .nav-lang-btn").forEach(function (btn) {
   btn.addEventListener("click", function () { setLanguage(btn.dataset.lang); });
@@ -870,301 +835,12 @@ ui.voiceToggleBtn.addEventListener("click", toggleVoice);
 ui.quickSpeakButton.addEventListener("click", toggleVoice);
 
 ui.ledgerList.addEventListener("click", function (event) { const row = event.target.closest("li[data-id]"); if (row) restoreLedger(row.dataset.id); });
-ui.resetStats.addEventListener("click", function () { if (confirm("Reset the local WasteWise history and feedback?")) { appState.history = []; appState.organicHistory = []; appState.feedback = []; saveState(); renderStats(); renderOrganicStats(); renderLedger(); resetScanner(); } });
+ui.resetStats.addEventListener("click", function () { if (confirm("Reset the local WasteWise history and feedback?")) { appState.history = []; appState.feedback = []; saveState(); renderStats(); renderLedger(); resetScanner(); } });
 ui.exportFeedback.addEventListener("click", exportFeedback);
 [ui.openSettings, ui.footerSettings].forEach(function (button) { button.addEventListener("click", openSettings); });
 ui.saveSettings.addEventListener("click", applySettings);
 ui.useLocalModel.addEventListener("click", useBundledModel);
-window.addEventListener("beforeunload", function () { stopCamera(); stopOrgCamera(); Voice.stop(); });
-
-// ================= Organic Waste Assistant =================
-function renderOrganicItemGrid() {
-  if (!Organic || !ui.orgItemGrid) return;
-  const lang = appState.lang;
-  const tagText = {
-    green: lang === "hi" ? "हरा" : (lang === "as" ? "সেউজীয়া" : "Green"),
-    brown: lang === "hi" ? "भूरा" : (lang === "as" ? "মুগা" : "Brown"),
-    mineral: lang === "hi" ? "खनिज" : (lang === "as" ? "খনিজ" : "Mineral"),
-    unsuitable: lang === "hi" ? "सावधान" : (lang === "as" ? "সাৱধান" : "Caution")
-  };
-  ui.orgItemGrid.replaceChildren();
-  Object.keys(Organic.ITEMS).forEach(function (id) {
-    const item = Organic.ITEMS[id];
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "org-item-btn" + (currentOrganicId === id ? " active" : "");
-    btn.dataset.orgId = id;
-    btn.innerHTML = "<span class='org-item-name'></span><span class='org-item-tag " + item.type + "'>" + tagText[item.type] + "</span>";
-    btn.querySelector(".org-item-name").textContent = item.name[lang] || item.name.en;
-    ui.orgItemGrid.append(btn);
-  });
-}
-
-function renderOrganicEducation() {
-  if (!Organic || !ui.orgEduGrid) return;
-  const lang = appState.lang;
-  const edu = Organic.EDUCATION[lang] || Organic.EDUCATION.en;
-  if (ui.orgEduTitle) ui.orgEduTitle.textContent = edu.title;
-  ui.orgEduGrid.replaceChildren();
-  edu.cards.forEach(function (c) {
-    const art = document.createElement("article");
-    art.innerHTML = "<span>" + c.num + "</span><h3></h3><p></p>";
-    art.querySelector("h3").textContent = c.heading;
-    art.querySelector("p").textContent = c.body;
-    ui.orgEduGrid.append(art);
-  });
-}
-
-function renderOrganicResult(itemId) {
-  if (!Organic || !Organic.ITEMS[itemId]) return;
-  const item = Organic.ITEMS[itemId];
-  const lang = appState.lang;
-  currentOrganicId = itemId;
-
-  ui.orgEmptyState.hidden = true;
-  ui.orgResultCard.hidden = false;
-  ui.orgResultName.textContent = item.name[lang] || item.name.en;
-
-  const badgeTone = item.type === "green" ? "green" : (item.type === "brown" ? "dark" : (item.type === "mineral" ? "blue" : "red"));
-  ui.orgCategoryBadge.textContent = item.categoryLabel[lang] || item.categoryLabel.en;
-  ui.orgCategoryBadge.className = "bin-badge " + badgeTone;
-
-  const statusTone = item.status === "home" ? "green" : (item.status === "specialised" ? "amber" : "red");
-  ui.orgStatusBadge.textContent = item.statusLabel[lang] || item.statusLabel.en;
-  ui.orgStatusBadge.className = "route-label " + statusTone;
-
-  ui.orgWhyText.textContent = item.why[lang] || item.why.en;
-  ui.orgPrepText.textContent = item.prep[lang] || item.prep.en;
-  ui.orgCutText.textContent = item.cutAdvice[lang] || item.cutAdvice.en;
-  ui.orgPairText.textContent = item.pairing[lang] || item.pairing.en;
-  ui.orgAirText.textContent = item.moistureAir[lang] || item.moistureAir.en;
-
-  renderOrganicItemGrid();
-}
-
-function logOrganicScan(itemId, source) {
-  const item = Organic && Organic.ITEMS[itemId];
-  if (!item) return;
-  const nowMs = Date.now();
-  appState.organicHistory.unshift({
-    id: nowMs,
-    ts: nowMs,
-    itemId: itemId,
-    name: item.name.en,
-    type: item.type,
-    status: item.status,
-    source: source || "manual"
-  });
-  appState.organicHistory = appState.organicHistory.slice(0, 50);
-
-  // Also add to main sorting ledger cleanly without inventing CO2/weight values
-  const stream = item.status === "home" || item.type === "green" || item.type === "brown" ? "green" : "black";
-  appState.history.unshift({
-    id: nowMs,
-    category: "Wet/Organic · " + item.name.en,
-    confidence: 1,
-    stream: stream,
-    bin: item.status === "home" ? "Home Compost / Green Bin" : (item.status === "specialised" ? "Specialised Compost" : "Municipal Green Bin"),
-    co2: 0,
-    time: timestamp(),
-    scores: [{ className: "Wet/Organic", probability: 1 }],
-    demo: false,
-    organic: true
-  });
-  appState.history = appState.history.slice(0, 15);
-  saveState();
-  renderOrganicStats();
-  renderLedger();
-  renderStats();
-}
-
-function renderOrganicStats() {
-  if (!ui.orgTotalStat) return;
-  const list = appState.organicHistory || [];
-  let greens = 0, browns = 0;
-  const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-  let weekly = 0;
-  list.forEach(function (entry) {
-    if (entry.type === "green") greens += 1;
-    if (entry.type === "brown") browns += 1;
-    if ((entry.ts || entry.id) >= weekAgo) weekly += 1;
-  });
-  ui.orgTotalStat.textContent = list.length;
-  ui.orgGreenStat.textContent = greens;
-  ui.orgBrownStat.textContent = browns;
-  ui.orgRecStat.textContent = list.length;
-  ui.orgWeeklyStat.textContent = weekly;
-}
-
-function speakOrganicGuidance() {
-  if (!Organic || !currentOrganicId) return;
-  const item = Organic.ITEMS[currentOrganicId];
-  const script = Organic.buildOrganicSpeech(item, appState.lang);
-  if (!script) return;
-  if (ui.voiceTranscript) {
-    ui.voiceTranscript.hidden = false;
-    ui.voiceTranscript.textContent = script;
-  }
-  Voice.speak(script, appState.lang, {
-    onStart: function () {
-      if (ui.orgSpeakBtn) ui.orgSpeakBtn.textContent = "■ Stop Voice";
-    },
-    onEnd: function () {
-      if (ui.orgSpeakBtn) ui.orgSpeakBtn.textContent = "🔊 Read instructions aloud →";
-    },
-    onError: function () {
-      if (ui.orgSpeakBtn) ui.orgSpeakBtn.textContent = "🔊 Read instructions aloud →";
-    }
-  });
-}
-
-async function analyzeOrganicPhoto(imageEl, dataUrl, label) {
-  if (ui.orgDropFrame && dataUrl) {
-    ui.orgDropFrame.classList.add("has-image");
-    ui.orgDropFrame.style.backgroundImage = "linear-gradient(rgba(245,240,232,.78),rgba(245,240,232,.78)),url('" + dataUrl + "')";
-  }
-  ui.orgAiStatus.className = "org-ai-status";
-  ui.orgAiStatus.textContent = "Checking \"" + label + "\" with Teachable Machine…";
-  ui.orgSuggestedRow.hidden = true;
-
-  let tmNote = "";
-  let toneClass = "";
-  if (model && appState.mode !== "demo") {
-    try {
-      const preds = await model.predict(imageEl);
-      preds.sort(function (a, b) { return b.probability - a.probability; });
-      const top = preds[0];
-      const cls = canonical(top.className);
-      const confPct = (top.probability * 100).toFixed(1) + "%";
-      if (top.probability < 0.65 || cls === "Empty") {
-        toneClass = "warn";
-        tmNote = "Visual AI is uncertain (" + cls + " · " + confPct + "). Do not rely on the photo alone — please select your item manually below.";
-      } else if (cls === "Wet/Organic" || cls === "Paper&Cardboard") {
-        toneClass = "ok";
-        tmNote = "Visual AI detected broad category: " + cls + " (" + confPct + "). Since this model does not identify specific fruit/vegetable items, confirm your item below.";
-      } else {
-        toneClass = "warn";
-        tmNote = "Warning: Visual AI detected \"" + cls + "\" (" + confPct + "), which may NOT be compostable organic waste. Verify carefully before composting.";
-      }
-    } catch (_) {
-      tmNote = "Live AI unavailable — please select your organic item manually below.";
-    }
-  } else {
-    tmNote = "Live model not active — please select your organic item manually below.";
-  }
-
-  ui.orgAiStatus.className = "org-ai-status " + toneClass;
-  ui.orgAiStatus.textContent = tmNote;
-
-  // Transparent RGB colour-cue suggestions
-  if (Organic && ui.orgSuggestedBtns) {
-    const cues = Organic.analyzeColorCue(imageEl);
-    ui.orgSuggestedBtns.replaceChildren();
-    cues.forEach(function (id) {
-      const it = Organic.ITEMS[id];
-      if (!it) return;
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "triage-chip";
-      b.textContent = it.name[appState.lang] || it.name.en;
-      b.addEventListener("click", function () {
-        if (Voice && typeof Voice.unlock === "function") Voice.unlock();
-        renderOrganicResult(id);
-        logOrganicScan(id, "photo-confirmed");
-        speakOrganicGuidance();
-      });
-      ui.orgSuggestedBtns.append(b);
-    });
-    ui.orgSuggestedRow.hidden = cues.length === 0;
-  }
-}
-
-function setOrgTabs(kind) {
-  if (!ui.orgCameraTab || !ui.orgUploadTab) return;
-  const cam = kind === "camera";
-  ui.orgCameraTab.setAttribute("aria-selected", String(cam));
-  ui.orgUploadTab.setAttribute("aria-selected", String(!cam));
-  ui.orgCameraPanel.hidden = !cam;
-  ui.orgUploadPanel.hidden = cam;
-  if (!cam) stopOrgCamera();
-}
-function stopOrgCamera() {
-  if (orgStream) orgStream.getTracks().forEach(function (t) { t.stop(); });
-  orgStream = null;
-  if (ui.orgCameraFeed) ui.orgCameraFeed.srcObject = null;
-  if (ui.orgCameraStart) ui.orgCameraStart.textContent = "Start camera →";
-  if (ui.orgCaptureBtn) ui.orgCaptureBtn.disabled = true;
-}
-async function startOrgCamera() {
-  if (orgStream) { stopOrgCamera(); return; }
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    if (ui.orgCameraMessage) ui.orgCameraMessage.textContent = "Camera is not supported in this browser.";
-    return;
-  }
-  try {
-    ui.orgCameraMessage.textContent = "Requesting camera permission…";
-    orgStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
-    ui.orgCameraFeed.srcObject = orgStream;
-    ui.orgCameraMessage.textContent = "";
-    ui.orgCameraStart.textContent = "Stop camera →";
-    ui.orgCaptureBtn.disabled = false;
-  } catch (_) {
-    ui.orgCameraMessage.textContent = "Camera permission not granted. You can still upload a photo.";
-  }
-}
-
-if (ui.orgCameraTab) ui.orgCameraTab.addEventListener("click", function () { setOrgTabs("camera"); });
-if (ui.orgUploadTab) ui.orgUploadTab.addEventListener("click", function () { setOrgTabs("upload"); });
-if (ui.orgCameraStart) ui.orgCameraStart.addEventListener("click", startOrgCamera);
-if (ui.orgCaptureBtn) {
-  ui.orgCaptureBtn.addEventListener("click", function () {
-    if (!orgStream || !ui.orgCameraFeed.videoWidth) return;
-    if (Voice && typeof Voice.unlock === "function") Voice.unlock();
-    const c = document.createElement("canvas");
-    c.width = ui.orgCameraFeed.videoWidth; c.height = ui.orgCameraFeed.videoHeight;
-    c.getContext("2d").drawImage(ui.orgCameraFeed, 0, 0);
-    const dataUrl = c.toDataURL("image/jpeg", 0.8);
-    const img = new Image();
-    img.onload = function () { analyzeOrganicPhoto(img, dataUrl, "Camera snapshot"); };
-    img.src = dataUrl;
-  });
-}
-if (ui.orgImageInput) {
-  ui.orgImageInput.addEventListener("change", function () {
-    const file = ui.orgImageInput.files[0];
-    if (!file || !file.type.startsWith("image/")) return;
-    if (Voice && typeof Voice.unlock === "function") Voice.unlock();
-    const reader = new FileReader();
-    reader.onload = function () {
-      const dataUrl = String(reader.result);
-      const img = new Image();
-      img.onload = function () { analyzeOrganicPhoto(img, dataUrl, file.name); };
-      img.src = dataUrl;
-    };
-    reader.readAsDataURL(file);
-  });
-}
-if (ui.orgItemGrid) {
-  ui.orgItemGrid.addEventListener("click", function (event) {
-    const btn = event.target.closest("button[data-org-id]");
-    if (!btn) return;
-    if (Voice && typeof Voice.unlock === "function") Voice.unlock();
-    const id = btn.dataset.orgId;
-    renderOrganicResult(id);
-    logOrganicScan(id, "item-picker");
-    speakOrganicGuidance();
-  });
-}
-if (ui.orgSpeakBtn) {
-  ui.orgSpeakBtn.addEventListener("click", function () {
-    if (Voice.isSpeaking()) {
-      Voice.stop();
-      ui.orgSpeakBtn.textContent = "🔊 Read instructions aloud →";
-    } else {
-      speakOrganicGuidance();
-    }
-  });
-}
+window.addEventListener("beforeunload", function () { stopCamera(); Voice.stop(); });
 
 // Language popup on visit
 function holdOnSortingDesk() {
@@ -1211,7 +887,6 @@ if ("serviceWorker" in navigator) {
 
 // Init
 renderStats();
-renderOrganicStats();
 renderLedger();
 updateModeStamp();
 setLanguage(appState.lang);

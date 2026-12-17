@@ -1,32 +1,18 @@
 "use strict";
 
-const CACHE_NAME = "wastewise-offline-v14";
+const CACHE_NAME = "wastewise-offline-v21";
 
 const PRECACHE_URLS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./styles.css",
-  "./styles.css?v=11",
   "./disposal-engine.js",
-  "./disposal-engine.js?v=11",
-  "./symbol-ocr.js",
-  "./symbol-ocr.js?v=11",
-  "./organic-assistant.js",
-  "./organic-assistant.js?v=11",
   "./voice-assistant.js",
-  "./voice-assistant.js?v=11",
   "./i18n.js",
-  "./i18n.js?v=11",
   "./app.js",
-  "./app.js?v=11",
   "./vendor/tf.min.js",
   "./vendor/teachablemachine-image.min.js",
-  "./vendor/tesseract/tesseract.min.js",
-  "./vendor/tesseract/worker.min.js",
-  "./vendor/tesseract/tesseract-core.wasm.js",
-  "./vendor/tesseract/tesseract-core-simd.wasm.js",
-  "./vendor/tesseract/eng.traineddata.gz",
   "./model/model.json",
   "./model/metadata.json",
   "./model/weights.bin",
@@ -105,7 +91,7 @@ self.addEventListener("fetch", function (event) {
         }
         return response;
       }).catch(function () {
-        return caches.match(event.request).then(function (cached) {
+        return caches.match(event.request, { ignoreSearch: true }).then(function (cached) {
           return cached || (event.request.mode === "navigate" ? caches.match("./index.html") : undefined);
         });
       })
@@ -114,7 +100,7 @@ self.addEventListener("fetch", function (event) {
   }
 
   event.respondWith(
-    caches.match(event.request).then(function (cached) {
+    caches.match(event.request, { ignoreSearch: true }).then(function (cached) {
       if (cached) return cached;
       return fetch(event.request).then(function (response) {
         if (response && response.status === 200) {
